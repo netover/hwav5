@@ -1063,10 +1063,10 @@ _fuzzing_engine: FuzzingEngine | None = None
 def get_chaos_engineer() -> ChaosEngineer:
     """
     Get ChaosEngineer instance (lazy initialization).
-    
+
     WARNING: This module should only be used in staging/test environments.
     Enabling chaos engineering in production can cause outages.
-    
+
     Returns:
         ChaosEngineer instance
     """
@@ -1083,9 +1083,9 @@ def get_chaos_engineer() -> ChaosEngineer:
 def get_fuzzing_engine() -> FuzzingEngine:
     """
     Get FuzzingEngine instance (lazy initialization).
-    
+
     WARNING: This module should only be used in staging/test environments.
-    
+
     Returns:
         FuzzingEngine instance
     """
@@ -1102,12 +1102,12 @@ def get_fuzzing_engine() -> FuzzingEngine:
 async def run_chaos_engineering_suite(duration_minutes: float = 5.0) -> dict[str, Any]:
     """
     Convenience function to run chaos engineering suite.
-    
+
     WARNING: Only use in staging/test environments!
-    
+
     Args:
         duration_minutes: How long to run the chaos suite
-        
+
     Returns:
         Summary dict with test results
     """
@@ -1117,12 +1117,12 @@ async def run_chaos_engineering_suite(duration_minutes: float = 5.0) -> dict[str
 async def run_fuzzing_campaign(max_duration: float = 60.0) -> dict[str, Any]:
     """
     Convenience function to run fuzzing campaign.
-    
+
     WARNING: Only use in staging/test environments!
-    
+
     Args:
         max_duration: Maximum duration in seconds
-        
+
     Returns:
         Summary dict with fuzzing results
     """

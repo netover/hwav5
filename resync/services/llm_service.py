@@ -137,7 +137,7 @@ class LLMService:
                 max_retries=2,  # README mostra como ajustar (global/per-request)
             )
             logger.info("LLM service initialized with model: %s", self.model)
-            
+
             # Opinion-Based Prompting for +30-50% context adherence improvement
             self._prompt_formatter = OpinionBasedPromptFormatter()
             logger.debug("OpinionBasedPromptFormatter initialized for enhanced RAG accuracy")
@@ -191,9 +191,10 @@ class LLMService:
             Resposta final do LLM
         """
         try:
+            import json
+
             from resync.tools.llm_tools import execute_tool_call, get_llm_tools
             from resync.tools.registry import UserRole
-            import json
 
             # Mapear string role para UserRole enum
             role_map = {
@@ -560,17 +561,17 @@ class LLMService:
                 strict_mode=True,
                 language="pt"  # Default to Portuguese for Resync
             )
-            
+
             messages: list[dict[str, str]] = [
                 {"role": "system", "content": formatted["system"]},
             ]
-            
+
             # Add conversation history if provided
             if conversation_history:
                 messages.extend(conversation_history[-3:])
-            
+
             messages.append({"role": "user", "content": formatted["user"]})
-            
+
         else:
             # Traditional approach (fallback, lower accuracy)
             # Try to get prompt from LangFuse/PromptManager
@@ -607,8 +608,8 @@ class LLMService:
         if LANGFUSE_INTEGRATION:
             tracer = get_tracer()
             async with tracer.trace(
-                "generate_rag_response", 
-                model=self.model, 
+                "generate_rag_response",
+                model=self.model,
                 prompt_id="rag",
                 metadata={"opinion_based": use_opinion_based}
             ) as trace:

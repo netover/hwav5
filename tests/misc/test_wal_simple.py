@@ -2,7 +2,7 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from resync.core.async_cache import AsyncTTLCache
+from resync.core.cache.async_cache import AsyncTTLCache
 
 
 async def test_wal_simple():

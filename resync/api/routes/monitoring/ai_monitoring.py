@@ -15,7 +15,7 @@ Version: 5.2.3.29
 
 import contextlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -301,7 +301,7 @@ def _save_config(config: dict[str, Any], updated_by: str = "admin") -> None:
     """Save configuration to file."""
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    config["last_updated"] = datetime.utcnow().isoformat()
+    config["last_updated"] = datetime.now(timezone.utc).isoformat()
     config["updated_by"] = updated_by
 
     with open(CONFIG_PATH, "w") as f:
@@ -595,7 +595,7 @@ async def get_monitoring_alerts(
 
     from resync.core.monitoring import AlertSeverity, DriftType
 
-    since = datetime.utcnow() - timedelta(hours=hours)
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
 
     # Convert string filters to enums
     drift_filter = None

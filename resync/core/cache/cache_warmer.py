@@ -9,7 +9,7 @@ Versão: 5.3.18
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -202,7 +202,7 @@ class CacheWarmer:
 
         try:
             # Query para obter queries mais frequentes
-            datetime.utcnow() - timedelta(days=days)
+            datetime.now(timezone.utc) - timedelta(days=days)
 
             # TODO: Implementar query real ao banco quando disponível
             # Por enquanto, retorna 0
@@ -268,12 +268,12 @@ class CacheWarmer:
                         "source": "cache_warmer",
                         "category": wq.category,
                         "priority": wq.priority,
-                        "warmed_at": datetime.utcnow().isoformat(),
+                        "warmed_at": datetime.now(timezone.utc).isoformat(),
                     }
 
                     if hasattr(result, "documents"):
                         response_data["documents"] = [
-                            d.dict() if hasattr(d, "dict") else d for d in result.documents
+                            d.model_dump() if hasattr(d, "model_dump") else d for d in result.documents
                         ]
 
                     if hasattr(result, "graph_data"):
@@ -322,7 +322,7 @@ class CacheWarmer:
             return {"error": "Warming já em progresso", "stats": self._stats.to_dict()}
 
         self._warming_in_progress = True
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         try:
             results = {
@@ -334,7 +334,7 @@ class CacheWarmer:
             if include_history:
                 results["historical"] = await self.warm_from_history()
 
-            duration = (datetime.utcnow() - start_time).total_seconds()
+            duration = (datetime.now(timezone.utc) - start_time).total_seconds()
             self._stats.last_warm = start_time
             self._stats.duration_seconds = duration
 

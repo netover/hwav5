@@ -1,6 +1,6 @@
 import asyncio
 
-from resync.core.async_cache import AsyncTTLCache
+from resync.core.cache.async_cache import AsyncTTLCache
 
 
 async def test():

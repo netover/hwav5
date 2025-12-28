@@ -16,7 +16,7 @@ import json
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Optional
@@ -391,7 +391,7 @@ class ConfigManager:
             old_value=old_value,
             new_value=value,
             source=ConfigSource.DATABASE if persist else ConfigSource.FILE,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             user=user,
             restart_required=restart_req,
         )

@@ -16,6 +16,7 @@ v5.4.9: Legacy properties integrated directly (settings_legacy.py removed)
 
 from __future__ import annotations
 
+import os
 from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -1382,3 +1383,17 @@ def __getattr__(name: str) -> Any:
                 _LOADED_IMPORTS[name] = None
         return _LOADED_IMPORTS[name]
     raise AttributeError(f"module '{__name__}' has no attribute '{name}'") from None
+
+
+# =============================================================================
+# TEAMS OUTGOING WEBHOOK CONFIGURATION
+# =============================================================================
+
+TEAMS_OUTGOING_WEBHOOK = {
+    "enabled": os.getenv("TEAMS_OUTGOING_WEBHOOK_ENABLED", "false").lower() == "true",
+    "security_token": os.getenv("TEAMS_OUTGOING_WEBHOOK_SECURITY_TOKEN", ""),
+    "webhook_name": os.getenv("TEAMS_OUTGOING_WEBHOOK_NAME", "resync"),
+    "callback_url": os.getenv("TEAMS_CALLBACK_URL", ""),
+    "response_timeout": int(os.getenv("TEAMS_OUTGOING_WEBHOOK_TIMEOUT", "25")),
+    "max_response_length": 28000,  # Teams limit
+}

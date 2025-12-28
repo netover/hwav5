@@ -17,7 +17,6 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass, field
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -230,6 +229,7 @@ class ServiceOrchestrator:
                     )
                     raise
                 await asyncio.sleep(2**attempt)  # Exponential backoff
+        return None
 
     async def _get_kg_context_safe(self, query: str) -> str | None:
         """Get KG context com retry."""
@@ -243,6 +243,7 @@ class ServiceOrchestrator:
                     )
                     raise
                 await asyncio.sleep(2**attempt)
+        return None
 
     async def _get_job_logs_safe(self, job_name: str, lines: int = 100) -> str | None:
         """Get job logs com retry."""

@@ -6,21 +6,20 @@ but with human oversight and control.
 
 Key Principles:
 1. ✅ Automatic feedback collection
-2. ✅ Automatic pattern detection  
+2. ✅ Automatic pattern detection
 3. ✅ Automatic improvement suggestions
 4. ⚠️ HUMAN approval required (supervised)
 5. ✅ Sandbox testing mandatory
 6. ✅ Monitored deployment with auto-rollback
 
 Author: Resync Team
-Version: 5.9.8
+Version: 5.9.9
 """
 
 import asyncio
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional
 
 import structlog
 from pydantic import BaseModel, Field
@@ -49,14 +48,14 @@ class AgentFeedback(BaseModel):
     task: str  # e.g., "analyze_job:PAYROLL_NIGHTLY"
     output: dict  # Agent's analysis/recommendation
     feedback_type: FeedbackType
-    user_comment: Optional[str] = None
+    user_comment: str | None = None
     correct: bool  # True if feedback is positive
     timestamp: datetime = Field(default_factory=datetime.now)
-    
+
     # TWS/HWA specific context
-    job_name: Optional[str] = None
-    job_type: Optional[str] = None  # BACKUP, ETL, REPORT, etc.
-    error_type: Optional[str] = None
+    job_name: str | None = None
+    job_type: str | None = None  # BACKUP, ETL, REPORT, etc.
+    error_type: str | None = None
 
 
 class DetectedPattern(BaseModel):
@@ -66,11 +65,11 @@ class DetectedPattern(BaseModel):
     description: str
     frequency: int  # How many times seen
     confidence: float  # 0-1
-    examples: List[str]  # Example job names
-    
+    examples: list[str]  # Example job names
+
     # TWS/HWA specific
-    job_pattern: Optional[str] = None  # e.g., "BACKUP_*", "ETL_*"
-    
+    job_pattern: str | None = None  # e.g., "BACKUP_*", "ETL_*"
+
     detected_at: datetime = Field(default_factory=datetime.now)
 
 
@@ -79,35 +78,35 @@ class ImprovementSuggestion(BaseModel):
     id: str
     agent_name: str
     pattern_id: str
-    
+
     current_prompt: str
     proposed_prompt: str
-    
+
     rationale: str
     estimated_impact: str  # e.g., "+15% accuracy"
-    
+
     status: str = "pending"  # pending, testing, approved, rejected, deployed
-    
+
     created_at: datetime = Field(default_factory=datetime.now)
-    approved_by: Optional[str] = None
-    approved_at: Optional[datetime] = None
+    approved_by: str | None = None
+    approved_at: datetime | None = None
 
 
 class SandboxTestResult(BaseModel):
     """Results from sandbox testing."""
     suggestion_id: str
-    
+
     test_cases_count: int
-    
+
     current_accuracy: float
     improved_accuracy: float
     improvement_pct: float
-    
-    regressions_detected: List[str]
-    side_effects: List[str]
-    
+
+    regressions_detected: list[str]
+    side_effects: list[str]
+
     safe_to_deploy: bool
-    
+
     tested_at: datetime = Field(default_factory=datetime.now)
 
 
@@ -118,41 +117,41 @@ class SandboxTestResult(BaseModel):
 class AgentFeedbackCollector:
     """
     Collects and stores feedback on agent performance.
-    
+
     Examples of TWS/HWA feedback:
-    
+
     1. Job Analyst missed dependency:
        Job: PAYROLL_NIGHTLY
        Output: {"dependencies": ["BACKUP_DB"]}
        Feedback: 👎 "Missed dependency with TIMEKEEPING_CLOSE"
-       
+
     2. False alert on normal delay:
        Job: ETL_CUSTOMER
        Output: {"alert": "Job delayed 15 min"}
        Feedback: 👎 "ETL jobs always run 2-4h, this is normal"
-       
+
     3. Correct analysis:
        Job: REPORT_MONTHLY
        Output: {"risk": "high", "reason": "30+ dependencies"}
        Feedback: 👍 "Correct assessment"
     """
-    
+
     def __init__(self):
         self.storage_path = Path("data/agent_feedback")
         self.storage_path.mkdir(parents=True, exist_ok=True)
-    
+
     async def collect_feedback(
         self,
         agent_name: str,
         task: str,
         output: dict,
         feedback_type: FeedbackType,
-        user_comment: Optional[str] = None,
-        job_name: Optional[str] = None,
+        user_comment: str | None = None,
+        job_name: str | None = None,
     ) -> AgentFeedback:
         """
         Collect user feedback on agent output.
-        
+
         Example:
             feedback = await collector.collect_feedback(
                 agent_name="job_analyst",
@@ -174,9 +173,9 @@ class AgentFeedbackCollector:
             job_name=job_name,
             job_type=self._infer_job_type(job_name) if job_name else None,
         )
-        
+
         await self._store_feedback(feedback)
-        
+
         logger.info(
             "feedback_collected",
             agent=agent_name,
@@ -184,16 +183,16 @@ class AgentFeedbackCollector:
             feedback_type=feedback_type,
             correct=feedback.correct
         )
-        
+
         # Trigger pattern analysis asynchronously
         asyncio.create_task(self._analyze_patterns_async(agent_name))
-        
+
         return feedback
-    
+
     def _infer_job_type(self, job_name: str) -> str:
         """
         Infer job type from name (TWS/HWA patterns).
-        
+
         Examples:
         - BACKUP_DB → BACKUP
         - ETL_CUSTOMER → ETL
@@ -201,31 +200,30 @@ class AgentFeedbackCollector:
         - REPORT_MONTHLY → REPORT
         """
         name_upper = job_name.upper()
-        
+
         if name_upper.startswith("BACKUP_"):
             return "BACKUP"
-        elif name_upper.startswith("ETL_"):
+        if name_upper.startswith("ETL_"):
             return "ETL"
-        elif name_upper.startswith("PAYROLL_"):
+        if name_upper.startswith("PAYROLL_"):
             return "PAYROLL"
-        elif name_upper.startswith("REPORT_"):
+        if name_upper.startswith("REPORT_"):
             return "REPORT"
-        elif name_upper.startswith("RECOVERY_"):
+        if name_upper.startswith("RECOVERY_"):
             return "RECOVERY"
-        elif name_upper.startswith("RESTART_"):
+        if name_upper.startswith("RESTART_"):
             return "RESTART"
-        elif name_upper.startswith("FILE_WATCHER_"):
+        if name_upper.startswith("FILE_WATCHER_"):
             return "FILE_WATCHER"
-        else:
-            return "OTHER"
-    
+        return "OTHER"
+
     async def _store_feedback(self, feedback: AgentFeedback):
         """Store feedback to disk."""
         file_path = self.storage_path / f"{feedback.id}.json"
-        
+
         with open(file_path, 'w') as f:
             f.write(feedback.model_dump_json(indent=2))
-    
+
     async def _analyze_patterns_async(self, agent_name: str):
         """Trigger pattern analysis (runs in background)."""
         try:
@@ -233,7 +231,7 @@ class AgentFeedbackCollector:
             await analyzer.analyze_feedback(agent_name)
         except Exception as e:
             logger.error(f"Pattern analysis failed: {e}", exc_info=True)
-    
+
     def _generate_id(self) -> str:
         """Generate unique feedback ID."""
         return f"feedback_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
@@ -246,45 +244,45 @@ class AgentFeedbackCollector:
 class PatternDetector:
     """
     Detects patterns in feedback data.
-    
+
     TWS/HWA Patterns Examples:
-    
+
     1. Missing Dependency Pattern:
        - PAYROLL_* jobs often missing TIMEKEEPING dependency
        - REPORT_* jobs missing CLOSE_OF_BUSINESS dependency
-       
+
     2. False Alert Pattern:
        - ETL_* jobs flagged as delayed but 2-4h is normal
        - BACKUP_* late on weekends is expected (low priority)
-       
+
     3. Job Type Patterns:
        - BACKUP_* jobs always critical
        - RECOVERY_* jobs expected to fail sometimes (retry logic)
     """
-    
+
     def __init__(self):
         self.storage_path = Path("data/agent_patterns")
         self.storage_path.mkdir(parents=True, exist_ok=True)
-    
+
     async def analyze_feedback(self, agent_name: str):
         """
         Analyze feedback for patterns.
-        
+
         Uses LLM to detect patterns in negative feedback.
         """
         # Load recent feedback (last 30 days)
         feedbacks = await self._load_recent_feedback(agent_name, days=30)
-        
+
         # Filter negative feedback
         negative = [f for f in feedbacks if not f.correct]
-        
+
         if len(negative) < 3:
             logger.debug(f"Not enough negative feedback for {agent_name}")
             return
-        
+
         # Group by job type
         by_job_type = self._group_by_job_type(negative)
-        
+
         # Detect patterns using LLM
         for job_type, feedback_list in by_job_type.items():
             if len(feedback_list) >= 2:
@@ -293,44 +291,44 @@ class PatternDetector:
                     job_type,
                     feedback_list
                 )
-                
+
                 if pattern:
                     await self._store_pattern(pattern)
-                    
+
                     # Trigger improvement suggestion
                     asyncio.create_task(
                         self._create_improvement_suggestion(pattern)
                     )
-    
+
     def _group_by_job_type(
         self,
-        feedbacks: List[AgentFeedback]
-    ) -> Dict[str, List[AgentFeedback]]:
+        feedbacks: list[AgentFeedback]
+    ) -> dict[str, list[AgentFeedback]]:
         """Group feedback by job type."""
         grouped = {}
-        
+
         for feedback in feedbacks:
             job_type = feedback.job_type or "OTHER"
             if job_type not in grouped:
                 grouped[job_type] = []
             grouped[job_type].append(feedback)
-        
+
         return grouped
-    
+
     async def _detect_pattern_llm(
         self,
         agent_name: str,
         job_type: str,
-        feedbacks: List[AgentFeedback]
-    ) -> Optional[DetectedPattern]:
+        feedbacks: list[AgentFeedback]
+    ) -> DetectedPattern | None:
         """
         Use LLM to detect pattern in feedback.
-        
+
         Prompt LLM with examples and ask it to identify pattern.
         """
         llm_config = get_llm_config()
         model = llm_config.get_model()
-        
+
         # Build prompt with feedback examples
         examples = []
         for f in feedbacks:
@@ -339,7 +337,7 @@ class PatternDetector:
                 "agent_output": f.output,
                 "user_feedback": f.user_comment,
             })
-        
+
         prompt = f"""
 You are analyzing feedback on a TWS/HWA workload automation agent.
 
@@ -368,17 +366,17 @@ Output JSON format:
     "confidence": 0.0-1.0
 }}
 """
-        
+
         try:
             # Call LLM (using litellm or openai)
             # Simplified for example - actual implementation would use
             # proper LLM client
             response = await self._call_llm(model, prompt)
-            
+
             # Parse response
             import json
             result = json.loads(response)
-            
+
             if result.get("pattern_found"):
                 pattern = DetectedPattern(
                     id=self._generate_id(),
@@ -389,7 +387,7 @@ Output JSON format:
                     examples=[f.job_name for f in feedbacks],
                     job_pattern=result.get("job_pattern"),
                 )
-                
+
                 logger.info(
                     "pattern_detected",
                     agent=agent_name,
@@ -397,15 +395,15 @@ Output JSON format:
                     pattern_type=pattern.pattern_type,
                     confidence=pattern.confidence
                 )
-                
+
                 return pattern
-        
+
         except Exception as e:
             logger.error(f"Pattern detection failed: {e}", exc_info=True)
-        
+
         return None
-    
-    def _format_examples(self, examples: List[dict]) -> str:
+
+    def _format_examples(self, examples: list[dict]) -> str:
         """Format examples for LLM prompt."""
         formatted = []
         for i, ex in enumerate(examples, 1):
@@ -415,54 +413,54 @@ Output JSON format:
                 f"   User feedback: {ex['user_feedback']}\n"
             )
         return "\n".join(formatted)
-    
+
     async def _call_llm(self, model: str, prompt: str) -> str:
         """Call LLM (placeholder - implement with litellm)."""
         # TODO: Implement with litellm
         # For now, return mock
         return '{"pattern_found": true, "pattern_type": "missing_dependency", "description": "PAYROLL jobs missing TIMEKEEPING dependency", "job_pattern": "PAYROLL_*", "confidence": 0.85}'
-    
+
     async def _store_pattern(self, pattern: DetectedPattern):
         """Store detected pattern."""
         file_path = self.storage_path / f"{pattern.id}.json"
-        
+
         with open(file_path, 'w') as f:
             f.write(pattern.model_dump_json(indent=2))
-    
+
     async def _create_improvement_suggestion(self, pattern: DetectedPattern):
         """Create improvement suggestion based on pattern."""
         suggester = ImprovementSuggester()
         await suggester.create_suggestion(pattern)
-    
+
     async def _load_recent_feedback(
         self,
         agent_name: str,
         days: int = 30
-    ) -> List[AgentFeedback]:
+    ) -> list[AgentFeedback]:
         """Load recent feedback from disk."""
         import json
-        
+
         cutoff = datetime.now() - timedelta(days=days)
         feedbacks = []
-        
+
         feedback_dir = Path("data/agent_feedback")
         if not feedback_dir.exists():
             return []
-        
+
         for file_path in feedback_dir.glob("*.json"):
             try:
-                with open(file_path, 'r') as f:
+                with open(file_path) as f:
                     data = json.load(f)
                     feedback = AgentFeedback(**data)
-                    
+
                     if (feedback.agent_name == agent_name and
                         feedback.timestamp >= cutoff):
                         feedbacks.append(feedback)
             except Exception:
                 pass
-        
+
         return feedbacks
-    
+
     def _generate_id(self) -> str:
         """Generate unique pattern ID."""
         return f"pattern_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
@@ -475,32 +473,32 @@ Output JSON format:
 class ImprovementSuggester:
     """
     Generates improvement suggestions based on detected patterns.
-    
+
     Uses LLM to propose prompt improvements.
     """
-    
+
     def __init__(self):
         self.storage_path = Path("data/agent_improvements")
         self.storage_path.mkdir(parents=True, exist_ok=True)
-    
+
     async def create_suggestion(
         self,
         pattern: DetectedPattern
     ) -> ImprovementSuggestion:
         """
         Create improvement suggestion based on pattern.
-        
+
         Uses LLM to suggest prompt modification.
         """
         # Get current agent prompt
         current_prompt = await self._get_current_prompt(pattern.pattern_type)
-        
+
         # Ask LLM for improved prompt
         proposed_prompt = await self._generate_improved_prompt(
             current_prompt,
             pattern
         )
-        
+
         suggestion = ImprovementSuggestion(
             id=self._generate_id(),
             agent_name=self._infer_agent_name(pattern.pattern_type),
@@ -510,22 +508,22 @@ class ImprovementSuggester:
             rationale=self._generate_rationale(pattern),
             estimated_impact=f"+{int(pattern.confidence * 20)}% accuracy (estimated)",
         )
-        
+
         await self._store_suggestion(suggestion)
-        
+
         logger.info(
             "improvement_suggested",
             pattern_type=pattern.pattern_type,
             confidence=pattern.confidence
         )
-        
+
         return suggestion
-    
+
     async def _get_current_prompt(self, pattern_type: str) -> str:
         """Get current agent prompt."""
         # TODO: Implement - get from agent config
         return "You are a TWS/HWA job analyst. Analyze job dependencies and risks."
-    
+
     async def _generate_improved_prompt(
         self,
         current_prompt: str,
@@ -533,12 +531,12 @@ class ImprovementSuggester:
     ) -> str:
         """
         Generate improved prompt using LLM.
-        
+
         Similar to MetaPrompt approach from article.
         """
         llm_config = get_llm_config()
         model = llm_config.get_model()
-        
+
         meta_prompt = f"""
 You are a prompt optimization expert for TWS/HWA workload automation.
 
@@ -564,14 +562,14 @@ TWS/HWA Rules to Consider:
 
 Output only the improved prompt (no explanation).
 """
-        
+
         try:
             improved = await self._call_llm(model, meta_prompt)
             return improved.strip()
         except Exception as e:
             logger.error(f"Prompt improvement failed: {e}", exc_info=True)
             return current_prompt
-    
+
     async def _call_llm(self, model: str, prompt: str) -> str:
         """Call LLM (placeholder)."""
         # TODO: Implement with litellm
@@ -589,27 +587,26 @@ When analyzing jobs:
 3. Verify critical dependencies
 4. Assess risk based on dependency chain
 """
-    
+
     def _generate_rationale(self, pattern: DetectedPattern) -> str:
         """Generate human-readable rationale."""
         return f"Pattern detected: {pattern.description}. Seen {pattern.frequency} times with {int(pattern.confidence*100)}% confidence."
-    
+
     def _infer_agent_name(self, pattern_type: str) -> str:
         """Infer which agent needs improvement."""
         if "dependency" in pattern_type.lower():
             return "dependency_specialist"
-        elif "risk" in pattern_type.lower():
+        if "risk" in pattern_type.lower():
             return "job_analyst"
-        else:
-            return "general_agent"
-    
+        return "general_agent"
+
     async def _store_suggestion(self, suggestion: ImprovementSuggestion):
         """Store suggestion to disk."""
         file_path = self.storage_path / f"{suggestion.id}.json"
-        
+
         with open(file_path, 'w') as f:
             f.write(suggestion.model_dump_json(indent=2))
-    
+
     def _generate_id(self) -> str:
         """Generate unique suggestion ID."""
         return f"suggestion_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
@@ -622,18 +619,18 @@ When analyzing jobs:
 class SandboxTester:
     """
     Tests improvements in isolated environment.
-    
+
     Runs both current and improved prompts on historical test cases
     to compare performance.
     """
-    
+
     async def test_improvement(
         self,
         suggestion: ImprovementSuggestion
     ) -> SandboxTestResult:
         """
         Test improvement suggestion in sandbox.
-        
+
         Loads historical test cases and runs both current and improved
         versions to compare.
         """
@@ -642,31 +639,31 @@ class SandboxTester:
             suggestion.agent_name,
             count=20
         )
-        
+
         # Run current version
         current_results = await self._run_test_cases(
             suggestion.agent_name,
             suggestion.current_prompt,
             test_cases
         )
-        
+
         # Run improved version
         improved_results = await self._run_test_cases(
             suggestion.agent_name,
             suggestion.proposed_prompt,
             test_cases
         )
-        
+
         # Compare
         current_accuracy = self._calculate_accuracy(current_results)
         improved_accuracy = self._calculate_accuracy(improved_results)
-        
+
         # Detect regressions
         regressions = self._detect_regressions(
             current_results,
             improved_results
         )
-        
+
         result = SandboxTestResult(
             suggestion_id=suggestion.id,
             test_cases_count=len(test_cases),
@@ -677,24 +674,24 @@ class SandboxTester:
             side_effects=[],
             safe_to_deploy=len(regressions) == 0 and improved_accuracy > current_accuracy,
         )
-        
+
         logger.info(
             "sandbox_test_completed",
             suggestion_id=suggestion.id,
             improvement=f"+{result.improvement_pct*100:.1f}%",
             safe=result.safe_to_deploy
         )
-        
+
         return result
-    
+
     async def _load_test_cases(
         self,
         agent_name: str,
         count: int = 20
-    ) -> List[dict]:
+    ) -> list[dict]:
         """
         Load historical test cases.
-        
+
         Uses past successful analyses as ground truth.
         """
         # TODO: Implement - load from database
@@ -706,35 +703,35 @@ class SandboxTester:
             },
             # ... more test cases
         ]
-    
+
     async def _run_test_cases(
         self,
         agent_name: str,
         prompt: str,
-        test_cases: List[dict]
-    ) -> List[dict]:
+        test_cases: list[dict]
+    ) -> list[dict]:
         """Run test cases with given prompt."""
         # TODO: Implement - run agent with prompt
         return []
-    
-    def _calculate_accuracy(self, results: List[dict]) -> float:
+
+    def _calculate_accuracy(self, results: list[dict]) -> float:
         """Calculate accuracy from test results."""
         if not results:
             return 0.0
-        
+
         correct = sum(1 for r in results if r.get("correct", False))
         return correct / len(results)
-    
+
     def _detect_regressions(
         self,
-        current: List[dict],
-        improved: List[dict]
-    ) -> List[str]:
+        current: list[dict],
+        improved: list[dict]
+    ) -> list[str]:
         """Detect cases where improved version performs worse."""
         regressions = []
-        
-        for i, (curr, impr) in enumerate(zip(current, improved)):
+
+        for i, (curr, impr) in enumerate(zip(current, improved, strict=False)):
             if curr.get("correct") and not impr.get("correct"):
                 regressions.append(f"Test case {i}: Regression detected")
-        
+
         return regressions

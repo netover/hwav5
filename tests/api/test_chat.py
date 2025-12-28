@@ -13,12 +13,9 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from resync.api.chat import (
     _finalize_and_store_interaction,
-    _get_enhanced_query,
-    _get_optimized_response,
     _handle_agent_interaction,
     _message_processing_loop,
     _setup_websocket_session,
-    _should_use_llm_optimization,
     _validate_input,
     run_auditor_safely,
     send_error_message,
@@ -34,7 +31,6 @@ from resync.core.exceptions import (
 # FIXTURES
 # ============================================================================
 
-
 @pytest.fixture
 def mock_websocket():
     """Mock do WebSocket"""
@@ -45,7 +41,6 @@ def mock_websocket():
     ws.state = MagicMock()
     return ws
 
-
 @pytest.fixture
 def mock_agent():
     """Mock de um agent"""
@@ -55,7 +50,6 @@ def mock_agent():
     agent.llm_model = "gpt-4"
     agent.model = "gpt-4"
     return agent
-
 
 @pytest.fixture
 def mock_agent_manager():
@@ -68,7 +62,6 @@ def mock_agent_manager():
     manager.get_agent = mock_get_agent
     return manager
 
-
 @pytest.fixture
 def mock_knowledge_graph():
     """Mock do KnowledgeGraph"""
@@ -77,17 +70,14 @@ def mock_knowledge_graph():
     kg.add_conversation = AsyncMock()
     return kg
 
-
 @pytest.fixture
 def safe_agent_id():
     """SafeAgentID válido"""
     return "agent_tws_specialist"
 
-
 # ============================================================================
 # TESTES DE send_error_message (6 testes)
 # ============================================================================
-
 
 class TestSendErrorMessage:
     """Testes para função send_error_message"""
@@ -138,11 +128,9 @@ class TestSendErrorMessage:
         await send_error_message(mock_websocket, "")
         mock_websocket.send_json.assert_called_once()
 
-
 # ============================================================================
 # TESTES DE run_auditor_safely (4 testes)
 # ============================================================================
-
 
 class TestRunAuditorSafely:
     """Testes para função run_auditor_safely"""
@@ -180,140 +168,9 @@ class TestRunAuditorSafely:
             mock_auditor.side_effect = Exception("Generic error")
             await run_auditor_safely()  # Não deve levantar exceção
 
-
-# ============================================================================
-# TESTES DE _get_enhanced_query (3 testes)
-# ============================================================================
-
-
-class TestGetEnhancedQuery:
-    """Testes para função _get_enhanced_query"""
-
-    @pytest.mark.asyncio
-    async def test_get_enhanced_query_success(self, mock_knowledge_graph):
-        """Teste criação de query enriquecida com RAG"""
-        result = await _get_enhanced_query(mock_knowledge_graph, "query", "original")
-
-        assert "Contexto de soluções anteriores:" in result
-        assert "Contexto relevante do RAG" in result
-        assert "Pergunta do usuário:" in result
-        assert "original" in result
-
-    @pytest.mark.asyncio
-    async def test_get_enhanced_query_empty_context(self, mock_knowledge_graph):
-        """Teste com contexto vazio"""
-        mock_knowledge_graph.get_relevant_context = AsyncMock(return_value="")
-        result = await _get_enhanced_query(mock_knowledge_graph, "query", "original")
-        assert "Pergunta do usuário:" in result
-
-    @pytest.mark.asyncio
-    async def test_get_enhanced_query_formats_correctly(self, mock_knowledge_graph):
-        """Teste formatação correta da query"""
-        result = await _get_enhanced_query(mock_knowledge_graph, "sanitized", "original")
-        assert result.startswith("\n")
-        assert "Contexto de soluções anteriores:" in result
-
-
-# ============================================================================
-# TESTES DE _get_optimized_response (5 testes)
-# ============================================================================
-
-
-class TestGetOptimizedResponse:
-    """Testes para função _get_optimized_response"""
-
-    @pytest.mark.asyncio
-    async def test_get_optimized_response_success(self):
-        """Teste resposta otimizada bem-sucedida"""
-        with patch("resync.api.chat.optimized_llm") as mock_llm:
-            mock_llm.get_response = AsyncMock(return_value="Optimized response")
-            result = await _get_optimized_response("query")
-            assert result == "Optimized response"
-
-    @pytest.mark.asyncio
-    async def test_get_optimized_response_llm_error(self):
-        """Teste quando LLM falha"""
-        with patch("resync.api.chat.optimized_llm") as mock_llm:
-            mock_llm.get_response = AsyncMock(side_effect=LLMError("LLM failed"))
-            result = await _get_optimized_response("query")
-            assert result == "query"  # Retorna original
-
-    @pytest.mark.asyncio
-    async def test_get_optimized_response_timeout(self):
-        """Teste quando LLM timeout"""
-        import asyncio
-
-        with patch("resync.api.chat.optimized_llm") as mock_llm:
-            mock_llm.get_response = AsyncMock(side_effect=asyncio.TimeoutError())
-            result = await _get_optimized_response("query")
-            assert result == "query"
-
-    @pytest.mark.asyncio
-    async def test_get_optimized_response_with_context(self):
-        """Teste com contexto customizado"""
-        context = {"agent_id": "test", "user": "test_user"}
-        with patch("resync.api.chat.optimized_llm") as mock_llm:
-            mock_llm.get_response = AsyncMock(return_value="Response")
-            await _get_optimized_response("query", context=context)
-            call_kwargs = mock_llm.get_response.call_args[1]
-            assert call_kwargs["context"] == context
-
-    @pytest.mark.asyncio
-    async def test_get_optimized_response_no_cache(self):
-        """Teste com cache desabilitado"""
-        with patch("resync.api.chat.optimized_llm") as mock_llm:
-            mock_llm.get_response = AsyncMock(return_value="Response")
-            await _get_optimized_response("query", use_cache=False)
-            call_kwargs = mock_llm.get_response.call_args[1]
-            assert call_kwargs["use_cache"] is False
-
-
-# ============================================================================
-# TESTES DE _should_use_llm_optimization (6 testes)
-# ============================================================================
-
-
-class TestShouldUseLLMOptimization:
-    """Testes para função _should_use_llm_optimization"""
-
-    def test_should_optimize_tws_keywords(self):
-        """Teste palavras-chave TWS"""
-        queries = ["status do sistema", "job BACKUP", "TWS health"]
-        for query in queries:
-            assert _should_use_llm_optimization(query) is True
-
-    def test_should_optimize_error_keywords(self):
-        """Teste palavras-chave de erro"""
-        queries = ["erro no job", "failure analysis", "troubleshoot"]
-        for query in queries:
-            assert _should_use_llm_optimization(query) is True
-
-    def test_should_not_optimize_general(self):
-        """Teste queries genéricas"""
-        queries = ["Olá", "Como você está?", "Piada"]
-        for query in queries:
-            assert _should_use_llm_optimization(query) is False
-
-    def test_case_insensitive(self):
-        """Teste case insensitive"""
-        assert _should_use_llm_optimization("STATUS") is True
-        assert _should_use_llm_optimization("Error") is True
-
-    def test_partial_match(self):
-        """Teste match parcial"""
-        assert _should_use_llm_optimization("check job status") is True
-        assert _should_use_llm_optimization("analyze system health") is True
-
-    def test_multiple_indicators(self):
-        """Teste múltiplos indicadores"""
-        query = "Check TWS job status for errors"
-        assert _should_use_llm_optimization(query) is True
-
-
 # ============================================================================
 # TESTES DE _validate_input (8 testes)
 # ============================================================================
-
 
 class TestValidateInput:
     """Testes para função _validate_input"""
@@ -374,11 +231,9 @@ class TestValidateInput:
         # String vazia é válida aqui (será rejeitada pelo sanitizer)
         assert result["is_valid"] is True
 
-
 # ============================================================================
 # TESTES DE _setup_websocket_session (4 testes)
 # ============================================================================
-
 
 class TestSetupWebSocketSession:
     """Testes para função _setup_websocket_session"""
@@ -429,11 +284,9 @@ class TestSetupWebSocketSession:
                     await _setup_websocket_session(mock_websocket, "invalid")
                 mock_error.assert_called_once()
 
-
 # ============================================================================
 # TESTES DE _finalize_and_store_interaction (5 testes)
 # ============================================================================
-
 
 class TestFinalizeAndStoreInteraction:
     """Testes para função _finalize_and_store_interaction"""
@@ -500,105 +353,16 @@ class TestFinalizeAndStoreInteraction:
         )
         # Não deve levantar exceção
 
-
 # ============================================================================
 # TESTES DE _handle_agent_interaction (4 testes)
 # ============================================================================
 
-
 class TestHandleAgentInteraction:
     """Testes para função _handle_agent_interaction"""
-
-    @pytest.mark.asyncio
-    async def test_handle_interaction_optimized_path(
-        self, mock_websocket, mock_agent, mock_knowledge_graph
-    ):
-        """Teste caminho otimizado (LLM optimization)"""
-        with patch("resync.api.chat._should_use_llm_optimization", return_value=True):
-            with patch("resync.api.chat._get_optimized_response") as mock_opt:
-                with patch("resync.api.chat._finalize_and_store_interaction") as mock_fin:
-                    mock_opt.return_value = AsyncMock(return_value="Optimized")
-
-                    await _handle_agent_interaction(
-                        mock_websocket,
-                        mock_agent,
-                        "agent_id",
-                        mock_knowledge_graph,
-                        "Query about job status",
-                    )
-
-                    mock_opt.assert_called_once()
-                    mock_fin.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_handle_interaction_normal_path(
-        self, mock_websocket, mock_agent, mock_knowledge_graph
-    ):
-        """Teste caminho normal (RAG + streaming)"""
-        with patch("resync.api.chat._should_use_llm_optimization", return_value=False):
-            with patch("resync.api.chat._get_enhanced_query") as mock_enh:
-                with patch("resync.api.chat.AgentResponseStreamer") as mock_stream:
-                    mock_enh.return_value = AsyncMock(return_value="Enhanced query")
-                    mock_streamer = AsyncMock()
-                    mock_streamer.stream_response = AsyncMock(return_value="Response")
-                    mock_stream.return_value = mock_streamer
-
-                    with patch("resync.api.chat._finalize_and_store_interaction"):
-                        await _handle_agent_interaction(
-                            mock_websocket,
-                            mock_agent,
-                            "agent_id",
-                            mock_knowledge_graph,
-                            "General query",
-                        )
-
-                    mock_enh.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_handle_interaction_sends_user_message(
-        self, mock_websocket, mock_agent, mock_knowledge_graph
-    ):
-        """Teste que mensagem do usuário é ecoada"""
-        with patch("resync.api.chat._should_use_llm_optimization", return_value=True):
-            with patch(
-                "resync.api.chat._get_optimized_response",
-                return_value=AsyncMock(return_value="Response"),
-            ):
-                with patch("resync.api.chat._finalize_and_store_interaction"):
-                    await _handle_agent_interaction(
-                        mock_websocket, mock_agent, "agent_id", mock_knowledge_graph, "User message"
-                    )
-
-                    # Primeira chamada é a mensagem do usuário
-                    first_call = mock_websocket.send_json.call_args_list[0][0][0]
-                    assert first_call["sender"] == "user"
-
-    @pytest.mark.asyncio
-    async def test_handle_interaction_sanitizes_input(
-        self, mock_websocket, mock_agent, mock_knowledge_graph
-    ):
-        """Teste que input é sanitizado"""
-        with patch("resync.api.chat.sanitize_input") as mock_sanitize:
-            with patch("resync.api.chat._should_use_llm_optimization", return_value=True):
-                with patch(
-                    "resync.api.chat._get_optimized_response",
-                    return_value=AsyncMock(return_value="Response"),
-                ):
-                    with patch("resync.api.chat._finalize_and_store_interaction"):
-                        await _handle_agent_interaction(
-                            mock_websocket,
-                            mock_agent,
-                            "agent_id",
-                            mock_knowledge_graph,
-                            "Unsafe input",
-                        )
-                        mock_sanitize.assert_called_once()
-
 
 # ============================================================================
 # TESTES DE websocket_endpoint (Endpoint principal) (8 testes)
 # ============================================================================
-
 
 @pytest.mark.integration
 class TestWebSocketEndpoint:
@@ -699,7 +463,6 @@ class TestWebSocketEndpoint:
                 mock_loop.side_effect = WebSocketDisconnect()
 
                 await websocket_endpoint(mock_websocket, "agent_id", mock_knowledge_graph)
-
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "--tb=short"])

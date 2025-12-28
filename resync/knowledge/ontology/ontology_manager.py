@@ -16,10 +16,9 @@ Version: 5.9.2
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 import yaml
@@ -521,14 +520,13 @@ JSON:"""
                 value = str(value)
 
             # Pattern validation
-            if rules.pattern:
-                if not re.match(rules.pattern, value):
-                    result.add_error(
-                        prop_def.name,
-                        "pattern_mismatch",
-                        f"Value '{value}' does not match pattern {rules.pattern}",
-                        value,
-                    )
+            if rules.pattern and not re.match(rules.pattern, value):
+                result.add_error(
+                    prop_def.name,
+                    "pattern_mismatch",
+                    f"Value '{value}' does not match pattern {rules.pattern}",
+                    value,
+                )
 
             # Length validation
             if rules.max_length and len(value) > rules.max_length:
@@ -766,9 +764,8 @@ JSON:"""
             return None
 
         for prop in et.properties:
-            if prop.name == property_name:
-                if prop.validation_rules:
-                    return prop.validation_rules.allowed_values
+            if prop.name == property_name and prop.validation_rules:
+                return prop.validation_rules.allowed_values
 
         return None
 

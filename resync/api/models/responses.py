@@ -1,6 +1,6 @@
 """Modelos de resposta de erro padronizados (RFC 7807 - Problem Details)."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,7 +18,7 @@ class HealthCheckResponse(BaseModel):
     """
 
     status: str = Field(..., json_schema_extra={"example": "UP"})
-    timestamp: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat() + "Z")
     version: str | None = Field(None, json_schema_extra={"example": "1.0.0"})
     environment: str | None = Field(None, json_schema_extra={"example": "production"})
 
@@ -189,7 +189,7 @@ def create_paginated_response(
     query_params: dict[str, Any] | None = None,
 ) -> PaginatedResponse:
     """Create a PaginatedResponse instance.
-    
+
     Args:
         items: List of items for the current page
         total: Total number of items
@@ -214,7 +214,7 @@ def error_response(status_code: int, message: str, details: Any | None = None) -
     return {
         "success": False,
         "error": {"code": status_code, "message": message, "details": details},
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
     }
 
 
@@ -224,7 +224,7 @@ def success_response(message: str, data: Any | None = None) -> dict[str, Any]:
         "success": True,
         "message": message,
         "data": data,
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
     }
 
 
@@ -242,5 +242,5 @@ def paginated_response(items: list[Any], total: int, page: int, page_size: int) 
                 "total_pages": total_pages,
             },
         },
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
     }

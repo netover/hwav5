@@ -5,6 +5,7 @@ Provides feedback storage for continual learning using PostgreSQL.
 """
 
 import logging
+from enum import Enum
 from typing import Any
 
 from resync.core.database.models import Feedback
@@ -12,7 +13,19 @@ from resync.core.database.repositories import FeedbackStore as PGFeedbackStore
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["FeedbackStore", "get_feedback_store"]
+
+class FeedbackRating(str, Enum):
+    """Feedback rating types."""
+    POSITIVE = "positive"
+    NEGATIVE = "negative"
+    NEUTRAL = "neutral"
+    HELPFUL = "helpful"
+    NOT_HELPFUL = "not_helpful"
+    ACCURATE = "accurate"
+    INACCURATE = "inaccurate"
+
+
+__all__ = ["FeedbackStore", "get_feedback_store", "FeedbackRating"]
 
 
 class FeedbackStore:

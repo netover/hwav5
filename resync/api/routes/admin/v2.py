@@ -12,7 +12,7 @@ Part of Admin Interface 2.0 - Resync v5.4.2
 
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -192,7 +192,7 @@ async def get_realtime_health():
                 else HealthStatus.UNHEALTHY,
                 latency_ms=redis_health.get("latency_ms"),
                 message=redis_health.get("message"),
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
                 details={
                     "connected": redis_health.get("connected", False),
                     "memory_used": redis_health.get("memory_used"),
@@ -208,7 +208,7 @@ async def get_realtime_health():
                 name="redis",
                 status=HealthStatus.UNKNOWN,
                 message=str(e),
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
             )
         )
         logger.warning("Redis health check failed", error=str(e))
@@ -226,7 +226,7 @@ async def get_realtime_health():
                 status=HealthStatus.HEALTHY if db_health.get("healthy") else HealthStatus.UNHEALTHY,
                 latency_ms=db_health.get("latency_ms"),
                 message=db_health.get("message"),
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
                 details={
                     "pool_size": db_health.get("pool_size"),
                     "active_connections": db_health.get("active_connections"),
@@ -241,7 +241,7 @@ async def get_realtime_health():
                 name="database",
                 status=HealthStatus.UNKNOWN,
                 message=str(e),
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
             )
         )
         logger.warning("Database health check failed", error=str(e))
@@ -260,7 +260,7 @@ async def get_realtime_health():
                 status=HealthStatus.HEALTHY if is_healthy else HealthStatus.DEGRADED,
                 latency_ms=tws_metrics.get("avg_latency_ms"),
                 message="Circuit breaker OPEN" if not is_healthy else None,
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
                 details={
                     "success_rate": tws_metrics.get("success_rate"),
                     "total_requests": tws_metrics.get("total_requests"),
@@ -276,7 +276,7 @@ async def get_realtime_health():
                 name="tws",
                 status=HealthStatus.UNKNOWN,
                 message=str(e),
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
             )
         )
         logger.warning("TWS health check failed", error=str(e))
@@ -297,7 +297,7 @@ async def get_realtime_health():
                 name="llm",
                 status=HealthStatus.UNHEALTHY if all_open else HealthStatus.HEALTHY,
                 message="All providers circuit breakers open" if all_open else None,
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
                 details={
                     "total_requests": llm_metrics.get("total_requests"),
                     "fallback_rate": llm_metrics.get("fallback_rate"),
@@ -313,7 +313,7 @@ async def get_realtime_health():
                 name="llm",
                 status=HealthStatus.UNKNOWN,
                 message=str(e),
-                last_check=datetime.utcnow(),
+                last_check=datetime.now(timezone.utc),
             )
         )
         logger.warning("LLM health check failed", error=str(e))
@@ -323,14 +323,14 @@ async def get_realtime_health():
         from resync.lifespan import get_startup_time
 
         startup_time = get_startup_time()
-        uptime = (datetime.utcnow() - startup_time).total_seconds() if startup_time else 0
+        uptime = (datetime.now(timezone.utc) - startup_time).total_seconds() if startup_time else 0
     except Exception:
         uptime = 0
 
     return SystemHealthResponse(
         overall_status=HealthStatus.HEALTHY if overall_healthy else HealthStatus.DEGRADED,
         services=services,
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(timezone.utc),
         uptime_seconds=uptime,
         version="5.4.2",
     )
@@ -348,7 +348,7 @@ async def get_resilience_status():
         "circuit_breakers": [],
         "redis_strategy": None,
         "degraded_endpoints": [],
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
     # Get circuit breaker status
@@ -615,7 +615,7 @@ async def start_reindex(request: ReindexRequest, background_tasks: BackgroundTas
         progress=0.0,
         documents_processed=0,
         documents_total=0,
-        started_at=datetime.utcnow(),
+        started_at=datetime.now(timezone.utc),
     )
     _reindex_jobs[job_id] = job_status
 
@@ -656,12 +656,12 @@ async def _run_reindex(
             job.progress = job.documents_processed / job.documents_total
 
         job.status = "completed"
-        job.completed_at = datetime.utcnow()
+        job.completed_at = datetime.now(timezone.utc)
 
     except Exception as e:
         job.status = "failed"
         job.error = str(e)
-        job.completed_at = datetime.utcnow()
+        job.completed_at = datetime.now(timezone.utc)
         logger.error("Reindex failed", job_id=job_id, error=str(e))
 
 

@@ -1,5 +1,5 @@
 # =============================================================================
-# Resync v5.9.8 - Production Docker Image with UV
+# Resync v5.9.9 - Production Docker Image with UV
 # =============================================================================
 # Multi-stage build for minimal image size
 # UV for blazing-fast dependency installation (10x faster than pip!)
@@ -80,14 +80,14 @@ CMD ["uv", "run", "uvicorn", "resync.main:app", "--host", "0.0.0.0", "--port", "
 # Build & Run Instructions:
 # 
 # Build:
-#   docker build -t resync:5.9.8 .
+#   docker build -t resync:5.9.9 .
 # 
 # Run (Development):
 #   docker run -p 8000:8000 \
 #     -e DATABASE_URL=postgresql://user:pass@localhost/resync \
 #     -e REDIS_URL=redis://localhost:6379 \
 #     -e TWS_API_URL=http://tws-server:9443 \
-#     resync:5.9.8
+#     resync:5.9.9
 # 
 # Run (Production with compose):
 #   docker-compose up -d

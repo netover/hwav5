@@ -15,11 +15,10 @@ Configurações por tipo de endpoint:
 
 import time
 
+import structlog
 from redis.asyncio import Redis
 from starlette.datastructures import MutableHeaders
 from starlette.types import Message, Receive, Scope, Send
-
-import structlog
 
 logger = structlog.get_logger(__name__)
 
@@ -183,9 +182,8 @@ class RateLimitMiddleware:
         for header_name, header_value in headers:
             if header_name == b"x-forwarded-for":
                 # Take first IP in the list
-                ip = header_value.decode().split(",")[0].strip()
-                return ip
-            elif header_name == b"x-real-ip":
+                return header_value.decode().split(",")[0].strip()
+            if header_name == b"x-real-ip":
                 return header_value.decode()
 
         # Fallback to client address from scope
@@ -214,9 +212,8 @@ class RateLimitMiddleware:
 
         # Get client IP
         client_ip = self._get_client_ip(scope["headers"])
-        if scope.get("client"):
-            if client_ip == "unknown":
-                client_ip = scope["client"][0]  # (host, port) tuple
+        if scope.get("client") and client_ip == "unknown":
+            client_ip = scope["client"][0]  # (host, port) tuple
 
         # Rate limit key
         rate_limit_key = f"rate_limit:{client_ip}:{path}"

@@ -11,7 +11,20 @@ from resync.core.database.repositories import FeedbackStore as PGFeedbackStore
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["FeedbackStore", "RAGFeedbackStore", "get_rag_feedback_store"]
+# Feedback type constants for compatibility
+FEEDBACK_POSITIVE = "positive"
+FEEDBACK_NEGATIVE = "negative"
+FEEDBACK_NEUTRAL = "neutral"
+
+__all__ = [
+    "FeedbackStore",
+    "RAGFeedbackStore",
+    "get_rag_feedback_store",
+    "get_feedback_store",
+    "FEEDBACK_POSITIVE",
+    "FEEDBACK_NEGATIVE",
+    "FEEDBACK_NEUTRAL",
+]
 
 
 class RAGFeedbackStore:
@@ -80,3 +93,7 @@ def get_rag_feedback_store() -> RAGFeedbackStore:
     if _instance is None:
         _instance = RAGFeedbackStore()
     return _instance
+
+
+# Alias for backward compatibility
+get_feedback_store = get_rag_feedback_store

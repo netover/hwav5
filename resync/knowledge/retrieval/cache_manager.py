@@ -29,7 +29,7 @@ import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 from resync.core.structured_logger import get_logger
@@ -53,7 +53,7 @@ class CacheStats:
     def record_load(self, duration_ms: float):
         """Record a cache load operation."""
         self.load_count += 1
-        self.last_load = datetime.utcnow()
+        self.last_load = datetime.now(timezone.utc)
         self._load_times.append(duration_ms)
         # Keep last 100 for rolling average
         if len(self._load_times) > 100:
@@ -63,7 +63,7 @@ class CacheStats:
     def record_invalidation(self):
         """Record a cache invalidation."""
         self.invalidation_count += 1
-        self.last_invalidation = datetime.utcnow()
+        self.last_invalidation = datetime.now(timezone.utc)
 
     def to_dict(self) -> dict:
         """Convert to dictionary."""
@@ -152,7 +152,7 @@ class KGCacheManager:
         if self._last_refresh is None:
             return True
 
-        age = datetime.utcnow() - self._last_refresh
+        age = datetime.now(timezone.utc) - self._last_refresh
         return age.total_seconds() > self._ttl_seconds
 
     def time_until_stale(self) -> timedelta:
@@ -165,7 +165,7 @@ class KGCacheManager:
         if self._last_refresh is None:
             return timedelta(seconds=0)
 
-        age = datetime.utcnow() - self._last_refresh
+        age = datetime.now(timezone.utc) - self._last_refresh
         return timedelta(seconds=self._ttl_seconds) - age
 
     async def refresh(self, force: bool = False) -> bool:
@@ -190,16 +190,16 @@ class KGCacheManager:
 
             self._stats.miss_count += 1
 
-            start_time = datetime.utcnow()
+            start_time = datetime.now(timezone.utc)
 
             try:
                 # Call all registered refresh callbacks
                 for callback in self._on_refresh_callbacks:
                     await callback()
 
-                duration_ms = (datetime.utcnow() - start_time).total_seconds() * 1000
+                duration_ms = (datetime.now(timezone.utc) - start_time).total_seconds() * 1000
                 self._stats.record_load(duration_ms)
-                self._last_refresh = datetime.utcnow()
+                self._last_refresh = datetime.now(timezone.utc)
 
                 logger.info(
                     "cache_refreshed",

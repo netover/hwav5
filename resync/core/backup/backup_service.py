@@ -32,7 +32,7 @@ import os
 import subprocess
 import zipfile
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -136,7 +136,7 @@ def _human_size(size_bytes: int) -> str:
 
 def _generate_backup_id() -> str:
     """Generate unique backup ID."""
-    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     random_suffix = hashlib.sha256(os.urandom(8)).hexdigest()[:6]
     return f"{timestamp}_{random_suffix}"
 
@@ -269,7 +269,7 @@ class BackupService:
             data = {
                 "backups": [b.to_dict() for b in self._backups.values()],
                 "schedules": [s.to_dict() for s in self._schedules.values()],
-                "updated_at": datetime.utcnow().isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat(),
             }
 
             with open(self._metadata_file, "w") as f:
@@ -297,7 +297,7 @@ class BackupService:
             BackupInfo with backup details
         """
         backup_id = _generate_backup_id()
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
         # Get database configuration
         db_config = get_database_config()
@@ -317,7 +317,7 @@ class BackupService:
         )
         self._backups[backup_id] = backup
 
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         try:
             # Build pg_dump command
@@ -385,7 +385,7 @@ class BackupService:
             backup.size_human = _human_size(stat.st_size)
             backup.checksum_sha256 = _calculate_sha256(str(filepath))
             backup.status = BackupStatus.COMPLETED
-            backup.completed_at = datetime.utcnow()
+            backup.completed_at = datetime.now(timezone.utc)
             backup.duration_seconds = (backup.completed_at - start_time).total_seconds()
 
             logger.info(
@@ -398,7 +398,7 @@ class BackupService:
         except Exception as e:
             backup.status = BackupStatus.FAILED
             backup.error = str(e)
-            backup.completed_at = datetime.utcnow()
+            backup.completed_at = datetime.now(timezone.utc)
 
             logger.error("database_backup_failed", backup_id=backup_id, error=str(e))
 
@@ -431,7 +431,7 @@ class BackupService:
             BackupInfo with backup details
         """
         backup_id = _generate_backup_id()
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
         filename = f"resync_config_{timestamp}.zip"
         filepath = self._config_backup_dir / filename
@@ -446,7 +446,7 @@ class BackupService:
         )
         self._backups[backup_id] = backup
 
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         try:
             # Get project root
@@ -477,7 +477,7 @@ class BackupService:
                 # Add manifest
                 manifest = {
                     "backup_id": backup_id,
-                    "created_at": datetime.utcnow().isoformat(),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
                     "files": files_added,
                     "description": description,
                 }
@@ -489,7 +489,7 @@ class BackupService:
             backup.size_human = _human_size(stat.st_size)
             backup.checksum_sha256 = _calculate_sha256(str(filepath))
             backup.status = BackupStatus.COMPLETED
-            backup.completed_at = datetime.utcnow()
+            backup.completed_at = datetime.now(timezone.utc)
             backup.duration_seconds = (backup.completed_at - start_time).total_seconds()
             backup.metadata["files_count"] = len(files_added)
 
@@ -503,7 +503,7 @@ class BackupService:
         except Exception as e:
             backup.status = BackupStatus.FAILED
             backup.error = str(e)
-            backup.completed_at = datetime.utcnow()
+            backup.completed_at = datetime.now(timezone.utc)
 
             logger.error("config_backup_failed", backup_id=backup_id, error=str(e))
 
@@ -520,7 +520,7 @@ class BackupService:
         Creates both backups and packages them together.
         """
         backup_id = _generate_backup_id()
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
         filename = f"resync_full_{timestamp}.zip"
         filepath = self._backup_dir / filename
@@ -535,7 +535,7 @@ class BackupService:
         )
         self._backups[backup_id] = backup
 
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         try:
             # Create individual backups
@@ -558,7 +558,7 @@ class BackupService:
                 manifest = {
                     "backup_id": backup_id,
                     "type": "full",
-                    "created_at": datetime.utcnow().isoformat(),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
                     "components": {
                         "database": db_backup.to_dict()
                         if db_backup.status == BackupStatus.COMPLETED
@@ -576,7 +576,7 @@ class BackupService:
             backup.size_human = _human_size(stat.st_size)
             backup.checksum_sha256 = _calculate_sha256(str(filepath))
             backup.status = BackupStatus.COMPLETED
-            backup.completed_at = datetime.utcnow()
+            backup.completed_at = datetime.now(timezone.utc)
             backup.duration_seconds = (backup.completed_at - start_time).total_seconds()
             backup.metadata["db_backup_id"] = db_backup.id
             backup.metadata["config_backup_id"] = config_backup.id
@@ -590,7 +590,7 @@ class BackupService:
         except Exception as e:
             backup.status = BackupStatus.FAILED
             backup.error = str(e)
-            backup.completed_at = datetime.utcnow()
+            backup.completed_at = datetime.now(timezone.utc)
 
             logger.error("full_backup_failed", backup_id=backup_id, error=str(e))
 
@@ -703,7 +703,7 @@ class BackupService:
         Returns:
             Number of backups deleted
         """
-        cutoff = datetime.utcnow() - timedelta(days=retention_days)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
         deleted = 0
 
         for backup_id, backup in list(self._backups.items()):
@@ -812,7 +812,7 @@ class BackupService:
 
             minute, hour, day, month, weekday = parts
 
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
             next_run = now.replace(second=0, microsecond=0)
 
             # Set hour and minute
@@ -829,7 +829,7 @@ class BackupService:
 
         except Exception:
             # Default to 2 AM tomorrow
-            tomorrow = datetime.utcnow() + timedelta(days=1)
+            tomorrow = datetime.now(timezone.utc) + timedelta(days=1)
             return tomorrow.replace(hour=2, minute=0, second=0, microsecond=0)
 
     async def start_scheduler(self) -> None:
@@ -853,7 +853,7 @@ class BackupService:
         """Background task that checks and runs scheduled backups."""
         while True:
             try:
-                now = datetime.utcnow()
+                now = datetime.now(timezone.utc)
 
                 for schedule in self._schedules.values():
                     if not schedule.enabled:

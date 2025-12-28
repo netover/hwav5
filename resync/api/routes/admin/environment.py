@@ -172,7 +172,7 @@ ENVIRONMENT_SCHEMA: dict[str, EnvironmentVariable] = {
         name="API_HOST",
         category=VariableCategory.API,
         description="API server host",
-        default_value="0.0.0.0",
+        default_value="0.0.0.0",  # noqa: S104 - Container deployment default
     ),
     "API_PORT": EnvironmentVariable(
         name="API_PORT",

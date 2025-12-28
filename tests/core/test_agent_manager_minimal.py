@@ -98,7 +98,7 @@ def test_agent_config_model(test_agent_config):
 def test_agents_config_model(test_agent_config):
     """Test the AgentsConfig Pydantic model."""
     config_data = {"agents": [test_agent_config]}
-    config = AgentsConfig.parse_obj(config_data)
+    config = AgentsConfig.model_validate(config_data)
     assert len(config.agents) == 1
     assert config.agents[0].id == "test_agent_1"
 

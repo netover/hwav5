@@ -11,11 +11,10 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
 
 from pydantic import BaseModel, Field
 
-from resync.tools.registry import UserRole, get_tool_catalog, tool, ToolPermission
+from resync.tools.registry import ToolPermission, UserRole, get_tool_catalog, tool
 
 logger = logging.getLogger(__name__)
 

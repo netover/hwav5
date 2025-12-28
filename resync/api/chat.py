@@ -153,10 +153,9 @@ async def _handle_agent_interaction(
     data: str,
 ) -> None:
     """Handles the core logic of agent interaction with structured query processing."""
+    from resync.core.graphrag_integration import get_graphrag_integration
     from resync.core.query_processor import QueryProcessor
     from resync.services.llm_service import get_llm_service
-    from resync.tools.registry import UserRole
-    from resync.core.graphrag_integration import get_graphrag_integration
 
     sanitized_data = sanitize_input(data)
     # Send the user's message back to the UI for display
@@ -182,12 +181,12 @@ async def _handle_agent_interaction(
             job_name = structured_query.entities["job_names"][0]
             try:
                 subgraph_context = await graphrag.get_enriched_context(job_name)
-                
+
                 # Add subgraph context to messages
                 if subgraph_context and subgraph_context.get("dependencies"):
                     context_text = graphrag.subgraph_retriever.format_for_llm(subgraph_context)
                     structured_query.context_requirements["subgraph"] = context_text
-                    
+
                     logger.info(f"GraphRAG context added for {job_name}")
             except Exception as e:
                 logger.warning(f"GraphRAG context failed, continuing: {e}")

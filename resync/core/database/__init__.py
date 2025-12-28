@@ -23,6 +23,10 @@ from .engine import (
     get_session,
     get_session_factory,
 )
+
+# Alias for backward compatibility
+get_db = get_db_session
+get_async_session = get_session  # Alias for workflows
 from .models import (
     ActiveLearningCandidate,
     AuditEntry,
@@ -85,6 +89,8 @@ __all__ = [
     "get_engine",
     "get_session",
     "get_db_session",
+    "get_db",  # Alias for get_db_session
+    "get_async_session",  # Alias for get_session (workflows)
     "get_session_factory",
     # Schema
     "initialize_database",

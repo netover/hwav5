@@ -19,7 +19,7 @@ import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 from resync.core.structured_logger import get_logger
@@ -529,7 +529,7 @@ class HumanApprovalNode(BaseNode):
 
         # Create approval request
         approval_id = str(uuid.uuid4())
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         request = ApprovalRequest(
             id=approval_id,
@@ -567,13 +567,13 @@ class HumanApprovalNode(BaseNode):
         if request.status != "pending":
             return False
 
-        if datetime.utcnow() > request.expires_at:
+        if datetime.now(timezone.utc) > request.expires_at:
             request.status = "expired"
             return False
 
         request.status = "approved"
         request.approved_by = approved_by
-        request.approved_at = datetime.utcnow()
+        request.approved_at = datetime.now(timezone.utc)
 
         logger.info("approval_granted", approval_id=approval_id, approved_by=approved_by)
         return True
@@ -603,7 +603,7 @@ class HumanApprovalNode(BaseNode):
         request = cls._pending_approvals[approval_id]
 
         # Check expiration
-        if request.status == "pending" and datetime.utcnow() > request.expires_at:
+        if request.status == "pending" and datetime.now(timezone.utc) > request.expires_at:
             request.status = "expired"
 
         return request.status
@@ -611,7 +611,7 @@ class HumanApprovalNode(BaseNode):
     @classmethod
     def list_pending(cls, user_id: str | None = None) -> list[ApprovalRequest]:
         """List pending approval requests."""
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         pending = []
         for request in cls._pending_approvals.values():

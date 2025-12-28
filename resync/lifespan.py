@@ -22,10 +22,9 @@ Redis Strategy Tiers:
 
 import asyncio
 import os
-import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from redis.exceptions import (
@@ -84,9 +83,7 @@ def get_startup_time() -> datetime | None:
 def set_startup_time() -> None:
     """Set the startup time to now."""
     global _startup_time
-    from datetime import datetime
-
-    _startup_time = datetime.utcnow()
+    _startup_time = datetime.now(timezone.utc)
 
 
 # Lazy initialization with environment flag
@@ -454,7 +451,7 @@ async def lifespan_with_improvements(app: FastAPI) -> AsyncIterator[None]:
             )
         else:
             logger.critical("auth_validation_failed", error=str(e))
-            sys.exit(1)
+            raise
     except ImportError as e:
         logger.warning(
             "auth_module_import_failed",
@@ -500,7 +497,7 @@ async def lifespan_with_improvements(app: FastAPI) -> AsyncIterator[None]:
                     reason="Redis is required but unavailable",
                     hint="Set REDIS_FAIL_FAST_ON_STARTUP=false for development",
                 )
-                sys.exit(1)
+                raise
             else:
                 logger.warning(
                     "starting_in_degraded_mode",

@@ -12,12 +12,12 @@ Version: 5.9.0
 
 from __future__ import annotations
 
-import logging
+import structlog
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class DistanceMetric(str, Enum):
@@ -85,7 +85,7 @@ class PgVectorService:
         pool,
         default_collection: str = "documents",
         embedding_dimension: int = 1536,
-    ) -> "PgVectorService":
+    ) -> PgVectorService:
         """Create and initialize service."""
         service = cls(pool, default_collection, embedding_dimension)
         await service.initialize()
@@ -156,7 +156,7 @@ class PgVectorService:
 
         # Build filter clause
         filter_clause = ""
-        params = [embedding_str, binary_str, collection]
+        params: list[str | int] = [embedding_str, binary_str, collection]
         param_idx = 4
 
         if filter_metadata:
@@ -168,10 +168,12 @@ class PgVectorService:
         # Calculate candidates
         candidates = max(limit * 10, 50)
 
-        # Threshold clause
+        # Threshold clause - validate numeric value to prevent SQL injection
         threshold_clause = ""
         if score_threshold is not None and metric == DistanceMetric.COSINE:
-            threshold_clause = f"WHERE similarity >= {score_threshold}"
+            if not isinstance(score_threshold, (int, float)) or score_threshold < 0 or score_threshold > 1:
+                raise ValueError(f"score_threshold must be a number between 0 and 1, got: {score_threshold}")
+            threshold_clause = f"WHERE similarity >= {float(score_threshold)}"
 
         query = f"""
             WITH binary_candidates AS (
@@ -194,7 +196,7 @@ class PgVectorService:
             ORDER BY similarity DESC
             LIMIT ${param_idx}
         """
-        params.append(limit)
+        params.append(limit)  # int is valid for LIMIT in asyncpg
 
         async with self._pool.acquire() as conn:
             rows = await conn.fetch(query, *params)

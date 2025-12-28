@@ -6,7 +6,7 @@ Replaces the original SQLite implementation.
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from resync.core.database.models import AuditQueueItem
@@ -70,7 +70,7 @@ class AuditQueue:
         """Clean up old processed items."""
         from datetime import timedelta
 
-        datetime.utcnow() - timedelta(days=days)
+        datetime.now(timezone.utc) - timedelta(days=days)
         return await self._repo.delete_many({"status": "completed"})
 
     async def process_next(self, processor_fn) -> bool:

@@ -17,6 +17,15 @@ Usage:
     )
 """
 
+from .config import (
+    EvidentlyMonitor,
+    ObservabilityConfig,
+    get_evidently_monitor,
+    get_langfuse_client,
+    get_observability_config,
+    get_observability_status,
+    setup_observability,
+)
 from .telemetry import (
     add_span_attributes,
     create_span,
@@ -49,4 +58,14 @@ __all__ = [
     "is_telemetry_enabled",
     # Metrics
     "setup_prometheus_metrics",
+    # Evidently Monitor
+    "EvidentlyMonitor",
+    "get_evidently_monitor",
+    # Langfuse
+    "get_langfuse_client",
+    # Config
+    "ObservabilityConfig",
+    "get_observability_config",
+    "get_observability_status",
+    "setup_observability",
 ]

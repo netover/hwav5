@@ -721,7 +721,7 @@ class LLMService:
 
         last_error = None
 
-        for i, current_model in enumerate(fallback_chain):
+        for _i, current_model in enumerate(fallback_chain):
             model_config = self._get_model_config(current_model)
             circuit_breaker = self._get_circuit_breaker(model_config.provider)
 
@@ -760,6 +760,7 @@ class LLMService:
         v5.2.3.21: Implements LiteLLM streaming with Ollama support.
         """
         import os
+
         import litellm
 
         api_key = os.getenv(model_config.api_key_env, "") if model_config.api_key_env else ""

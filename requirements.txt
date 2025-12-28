@@ -1,5 +1,5 @@
 # =============================================================================
-# Resync v5.9.4 - HCL Workload Automation AI Interface
+# Resync v5.9.9 - HCL Workload Automation AI Interface
 # =============================================================================
 # SINGLE SOURCE OF TRUTH for all Python dependencies
 # All versions PINNED for reproducible production builds
@@ -86,7 +86,7 @@ langfuse==2.57.1
 # -----------------------------------------------------------------------------
 # AI Monitoring & Drift Detection
 # -----------------------------------------------------------------------------
-evidently==0.4.48
+evidently==0.4.35  # Updated to existing version
 pandas==2.2.3
 
 # -----------------------------------------------------------------------------
@@ -127,16 +127,28 @@ uvloop==0.21.0
 httptools==0.6.4
 
 # -----------------------------------------------------------------------------
-# Workflows & Automation (v5.9.8 - NEW!)
+# Workflows & Automation (v5.9.9 - NEW!)
 # -----------------------------------------------------------------------------
-langgraph==0.2.45
 prefect==3.1.9
-pandas==2.2.3
-numpy==2.0.2
 scikit-learn==1.5.2
 
 # -----------------------------------------------------------------------------
-# Enhanced Monitoring & Metrics (v5.9.8 - NEW!)
+# Enhanced Monitoring & Metrics (v5.9.9 - NEW!)
 # -----------------------------------------------------------------------------
 # All monitoring handled via existing dependencies (httpx, asyncpg)
 
+# -----------------------------------------------------------------------------
+# LangChain Framework (Required for Workflows)
+# -----------------------------------------------------------------------------
+langchain==0.3.14
+langchain-anthropic==0.3.1
+langchain-core==0.3.29
+langchain-community==0.3.14
+
+# -----------------------------------------------------------------------------
+# Distributed Tracing (Required for Observability)
+# -----------------------------------------------------------------------------
+opentelemetry-api==1.29.0
+opentelemetry-sdk==1.29.0
+opentelemetry-exporter-otlp==1.29.0
+langgraph-checkpoint-postgres==2.0.12  # Optional: requires psycopg3[binary]

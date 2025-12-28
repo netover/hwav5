@@ -52,7 +52,7 @@ Architecture:
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from resync.core.structured_logger import get_logger
@@ -242,7 +242,7 @@ class ContinualLearningEngine:
         Returns:
             ProcessingResult with all processing details
         """
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         result = ProcessingResult(
             original_query=query,
@@ -293,7 +293,7 @@ class ContinualLearningEngine:
                 self._reviews_triggered += 1
 
         # Calculate processing time
-        result.processing_time_ms = (datetime.utcnow() - start_time).total_seconds() * 1000
+        result.processing_time_ms = (datetime.now(timezone.utc) - start_time).total_seconds() * 1000
 
         self._queries_processed += 1
 
@@ -406,7 +406,7 @@ class ContinualLearningEngine:
             try:
                 pipeline = await self._get_audit_pipeline()
                 audit_result = await pipeline.process_audit_finding(
-                    memory_id=f"feedback_{datetime.utcnow().timestamp()}",
+                    memory_id=f"feedback_{datetime.now(timezone.utc).timestamp()}",
                     user_query=query,
                     agent_response=response,
                     reason="Negative user feedback",

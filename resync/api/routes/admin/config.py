@@ -24,6 +24,7 @@ main application (see ``main.py``).
 import datetime
 import json
 import logging
+from datetime import timezone
 from pathlib import Path
 from typing import Any
 
@@ -96,7 +97,7 @@ def _get_health_report() -> dict[str, Any]:
         "cache": True,
         "teams": False,
         "llm": True,
-        "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.datetime.now(timezone.utc).isoformat() + "Z",
     }
     # If Teams integration is enabled in config, mark as active
     cfg = _load_config()
@@ -324,7 +325,7 @@ async def create_backup() -> dict[str, str]:
     """
     from resync.core.database.repositories import AuditEntryRepository
 
-    timestamp = datetime.datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    timestamp = datetime.datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
     backup_dir = Path(__file__).resolve().parent.parent.parent.parent.parent / "backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
 

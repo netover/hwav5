@@ -276,22 +276,29 @@ def get_document_age_days(doc: dict[str, Any]) -> int:
     Utility function for reporting and debugging.
     """
     metadata = doc.get("metadata", {})
-    last_updated = metadata.get("last_updated")
+    last_updated_raw = metadata.get("last_updated")
 
-    if not last_updated:
+    if not last_updated_raw:
         return -1  # Unknown age
 
     try:
-        if isinstance(last_updated, str):
-            if last_updated.endswith("Z"):
-                last_updated = last_updated[:-1] + "+00:00"
-            last_updated = datetime.fromisoformat(last_updated)
+        last_updated: datetime
+        if isinstance(last_updated_raw, str):
+            ts = last_updated_raw
+            if ts.endswith("Z"):
+                ts = ts[:-1] + "+00:00"
+            last_updated = datetime.fromisoformat(ts)
+        elif isinstance(last_updated_raw, datetime):
+            last_updated = last_updated_raw
+        else:
+            return -1
 
         if last_updated.tzinfo is None:
             last_updated = last_updated.replace(tzinfo=timezone.utc)
 
         now = datetime.now(timezone.utc)
-        return (now - last_updated).days
+        age_days: int = (now - last_updated).days
+        return age_days
 
     except (ValueError, TypeError):
         return -1

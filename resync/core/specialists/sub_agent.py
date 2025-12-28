@@ -23,7 +23,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -192,7 +192,7 @@ class SubAgent:
         Returns:
             SubAgentResult with findings
         """
-        self._started_at = datetime.utcnow()
+        self._started_at = datetime.now(timezone.utc)
 
         logger.info(
             "sub_agent_started",
@@ -216,7 +216,7 @@ class SubAgent:
                 tools_called=self._tool_calls,
                 tool_call_count=len(self._tool_calls),
                 started_at=self._started_at,
-                completed_at=datetime.utcnow(),
+                completed_at=datetime.now(timezone.utc),
                 duration_ms=self._get_duration_ms(),
             )
 
@@ -228,7 +228,7 @@ class SubAgent:
                 tools_called=self._tool_calls,
                 tool_call_count=len(self._tool_calls),
                 started_at=self._started_at,
-                completed_at=datetime.utcnow(),
+                completed_at=datetime.now(timezone.utc),
                 duration_ms=self._get_duration_ms(),
             )
 
@@ -241,7 +241,7 @@ class SubAgent:
                 tools_called=self._tool_calls,
                 tool_call_count=len(self._tool_calls),
                 started_at=self._started_at,
-                completed_at=datetime.utcnow(),
+                completed_at=datetime.now(timezone.utc),
                 duration_ms=self._get_duration_ms(),
             )
 
@@ -314,7 +314,7 @@ class SubAgent:
             tools_called=self._tool_calls,
             tool_call_count=len(self._tool_calls),
             started_at=self._started_at,
-            completed_at=datetime.utcnow(),
+            completed_at=datetime.now(timezone.utc),
             duration_ms=self._get_duration_ms(),
         )
 
@@ -354,7 +354,7 @@ class SubAgent:
     def _get_duration_ms(self) -> int:
         """Get execution duration in milliseconds."""
         if self._started_at:
-            return int((datetime.utcnow() - self._started_at).total_seconds() * 1000)
+            return int((datetime.now(timezone.utc) - self._started_at).total_seconds() * 1000)
         return 0
 
     def cancel(self) -> None:

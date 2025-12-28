@@ -12,17 +12,21 @@ import asyncio
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 import jwt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel
 
 from resync.core.structured_logger import get_logger
 from resync.settings import settings
 
 logger = get_logger(__name__)
+
+# Auth router for authentication endpoints
+router = APIRouter(prefix="/auth", tags=["auth"])
 
 # Security schemes
 # Allow missing Authorization to support HttpOnly cookie fallback
@@ -95,7 +99,7 @@ class SecureAuthenticator:
                 extra={
                     "ip": request_ip,
                     "username_provided": username[:3] + "***",  # Partial for logs
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                 },
             )
 
@@ -108,7 +112,7 @@ class SecureAuthenticator:
 
         logger.info(
             "Successful authentication",
-            extra={"ip": request_ip, "timestamp": datetime.utcnow().isoformat()},
+            extra={"ip": request_ip, "timestamp": datetime.now(timezone.utc).isoformat()},
         )
 
         return True, None
@@ -122,7 +126,7 @@ class SecureAuthenticator:
     async def _record_failed_attempt(self, ip: str) -> None:
         """Record failed authentication attempt."""
         async with self._lockout_lock:
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             if ip not in self._failed_attempts:
                 self._failed_attempts[ip] = []
@@ -149,7 +153,7 @@ class SecureAuthenticator:
         if ip not in self._failed_attempts:
             return False
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         cutoff = now - self._lockout_duration
 
         # Count recent attempts
@@ -164,7 +168,7 @@ class SecureAuthenticator:
 
         oldest_attempt = min(self._failed_attempts[ip])
         unlock_time = oldest_attempt + self._lockout_duration
-        remaining = (unlock_time - datetime.utcnow()).total_seconds() / 60
+        remaining = (unlock_time - datetime.now(timezone.utc)).total_seconds() / 60
 
         return max(0, int(remaining))
 
@@ -231,9 +235,9 @@ def create_access_token(data: dict[str, Any], expires_delta: timedelta | None = 
     """
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -254,3 +258,117 @@ async def authenticate_admin(username: str, password: str) -> bool:
     client_ip = "unknown"  # In this context, we don't have the request object
     is_valid, _ = await authenticator.verify_credentials(username, password, client_ip)
     return is_valid
+
+
+# =============================================================================
+# AUTH ENDPOINTS
+# =============================================================================
+
+
+class LoginRequest(BaseModel):
+    """Login request model."""
+    username: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    """Token response model."""
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = ACCESS_TOKEN_EXPIRE_MINUTES * 60
+
+
+class LoginResponse(BaseModel):
+    """Login response model."""
+    success: bool
+    message: str
+    token: TokenResponse | None = None
+
+
+@router.post("/login", response_model=LoginResponse)
+async def login(request: Request, login_data: LoginRequest) -> LoginResponse:
+    """
+    Authenticate user and return JWT token.
+
+    Args:
+        request: FastAPI request object
+        login_data: Login credentials
+
+    Returns:
+        LoginResponse with JWT token if successful
+    """
+    client_ip = request.client.host if request.client else "unknown"
+
+    is_valid, error_message = await authenticator.verify_credentials(
+        login_data.username,
+        login_data.password,
+        client_ip
+    )
+
+    if not is_valid:
+        logger.warning(
+            "login_failed",
+            extra={"ip": client_ip, "username": login_data.username[:3] + "***"}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=error_message or "Invalid credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Create JWT token
+    access_token = create_access_token(
+        data={"sub": login_data.username},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+
+    logger.info(
+        "login_successful",
+        extra={"ip": client_ip, "username": login_data.username}
+    )
+
+    return LoginResponse(
+        success=True,
+        message="Login successful",
+        token=TokenResponse(access_token=access_token)
+    )
+
+
+@router.post("/logout")
+async def logout(request: Request) -> dict[str, Any]:
+    """
+    Logout user (invalidate token).
+
+    Note: For stateless JWT, this is primarily for client-side token cleanup.
+    Server-side token blacklisting would require additional infrastructure.
+
+    Returns:
+        Success message
+    """
+    client_ip = request.client.host if request.client else "unknown"
+    logger.info("logout_requested", extra={"ip": client_ip})
+
+    return {
+        "success": True,
+        "message": "Logout successful. Please discard your token."
+    }
+
+
+@router.get("/verify")
+async def verify_token(
+    username: str | None = Depends(verify_admin_credentials)
+) -> dict[str, Any]:
+    """
+    Verify JWT token validity.
+
+    Args:
+        username: Username from verified token
+
+    Returns:
+        Token verification status
+    """
+    return {
+        "valid": True,
+        "username": username,
+        "message": "Token is valid"
+    }

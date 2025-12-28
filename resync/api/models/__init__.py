@@ -54,6 +54,9 @@ from .responses import (
     success_response,
 )
 
+# Database models (re-exports for backward compatibility)
+from resync.core.database.models import AdminUser, User, UserRole
+
 __all__ = [
     # Base models
     "BaseModelWithTime",
@@ -88,4 +91,8 @@ __all__ = [
     "error_response",
     "paginated_response",
     "success_response",
+    # Database models (re-exports)
+    "AdminUser",
+    "User",
+    "UserRole",
 ]

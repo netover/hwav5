@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from resync.core.health_models import (
+from resync.core.health.health_models import (
     ComponentHealth,
     ComponentType,
     HealthCheckResult,
@@ -19,7 +19,8 @@ from resync.core.health_models import (
     HealthStatusHistory,
 )
 
-from resync.api.health import health_router, shutdown_health_service
+from resync.api.health import health_router
+from resync.api.routes.core.health import shutdown_health_service
 
 
 @pytest.fixture

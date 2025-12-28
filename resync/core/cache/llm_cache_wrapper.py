@@ -409,8 +409,8 @@ class CachedLLMService:
         effective_ttl = ttl if ttl is not None else self._default_ttl
 
         return await cached_llm_call(
-            query=query,
-            llm_func=original_method,
+            query,
+            original_method,
             *args,
             cache_enabled=effective_cache_enabled,
             cache=self._cache,

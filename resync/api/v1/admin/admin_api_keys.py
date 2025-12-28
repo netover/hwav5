@@ -16,20 +16,18 @@ Version: 1.0.0
 """
 
 import secrets
-from datetime import datetime, timedelta
-from typing import Optional
+from datetime import datetime, timezone, timedelta
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, validator
-from sqlalchemy import select, update, delete
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import JSON, Boolean, Column, DateTime, Integer, String, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from resync.core.database import get_db, Base
-from resync.core.security import verify_admin_token, hash_api_key
-from sqlalchemy import Column, String, DateTime, Boolean, Integer, JSON
+from resync.core.database import Base, get_db
+from resync.core.security import hash_api_key, verify_admin_token
 
-logger = structlog.get_logger(__name__)
+logger = structlog.get_logger(__name__, ConfigDict)
 
 # ============================================================================
 # DATABASE MODEL
@@ -38,58 +36,58 @@ logger = structlog.get_logger(__name__)
 class APIKey(Base):
     """
     API Keys para acesso ao Resync.
-    
+
     Usado por:
     - FTAs enviando métricas
     - Scripts externos
     - Integrações
     """
-    
+
     __tablename__ = "api_keys"
-    
+
     # Primary key
     id = Column(String(36), primary_key=True)  # UUID
-    
+
     # Key (hashed)
     key_hash = Column(String(64), nullable=False, unique=True, index=True)
     key_prefix = Column(String(20), nullable=False)  # "rsk_abc..." (primeiros 10 chars)
-    
+
     # Metadata
     name = Column(String(100), nullable=False)
     description = Column(String(500), nullable=True)
-    
+
     # Scopes (JSON array)
     scopes = Column(JSON, nullable=False, default=list)
     # Examples: ["metrics:write", "metrics:read", "admin:read", "admin:write"]
-    
+
     # Expiration
     expires_at = Column(DateTime, nullable=True)
-    
+
     # Status
     is_active = Column(Boolean, nullable=False, default=True, index=True)
     is_revoked = Column(Boolean, nullable=False, default=False)
     revoked_at = Column(DateTime, nullable=True)
     revoked_by = Column(String(100), nullable=True)
     revoked_reason = Column(String(500), nullable=True)
-    
+
     # Usage tracking
     last_used_at = Column(DateTime, nullable=True, index=True)
     usage_count = Column(Integer, nullable=False, default=0)
-    
+
     # Audit
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
     created_by = Column(String(100), nullable=False)
-    
+
     def __repr__(self):
         return f"<APIKey(id={self.id}, name={self.name}, active={self.is_active})>"
-    
+
     @property
     def is_expired(self) -> bool:
         """Check if key is expired."""
         if not self.expires_at:
             return False
-        return datetime.utcnow() > self.expires_at
-    
+        return datetime.now(timezone.utc) > self.expires_at
+
     @property
     def is_valid(self) -> bool:
         """Check if key is valid (active, not revoked, not expired)."""
@@ -102,14 +100,14 @@ class APIKey(Base):
 
 class APIKeyCreate(BaseModel):
     """Request model para criar API key."""
-    
+
     name: str = Field(
         ...,
         min_length=3,
         max_length=100,
         description="Nome descritivo da API key"
     )
-    description: Optional[str] = Field(
+    description: str | None = Field(
         None,
         max_length=500,
         description="Descrição opcional"
@@ -118,14 +116,15 @@ class APIKeyCreate(BaseModel):
         default=["metrics:write"],
         description="Scopes/permissões da key"
     )
-    expires_in_days: Optional[int] = Field(
+    expires_in_days: int | None = Field(
         None,
         ge=1,
         le=3650,  # Max 10 anos
         description="Dias até expiração (None = nunca expira)"
     )
-    
-    @validator('scopes')
+
+    @field_validator('scopes')
+    @classmethod
     def validate_scopes(cls, v):
         """Valida scopes."""
         valid_scopes = {
@@ -136,63 +135,60 @@ class APIKeyCreate(BaseModel):
             "workflows:read",
             "workflows:write"
         }
-        
+
         for scope in v:
             if scope not in valid_scopes:
                 raise ValueError(
                     f"Invalid scope: {scope}. "
                     f"Valid scopes: {', '.join(valid_scopes)}"
                 )
-        
+
         return v
-    
-    class Config:
-        json_schema_extra = {
+
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "name": "FTA Production Metrics",
                 "description": "API key for production FTAs to send metrics",
                 "scopes": ["metrics:write"],
                 "expires_in_days": 365
             }
-        }
+        })
 
 
 class APIKeyResponse(BaseModel):
     """Response model para API key."""
-    
+
     id: str
     key_prefix: str
     name: str
-    description: Optional[str]
+    description: str | None
     scopes: list[str]
-    expires_at: Optional[datetime]
+    expires_at: datetime | None
     is_active: bool
     is_revoked: bool
     is_expired: bool
     is_valid: bool
-    last_used_at: Optional[datetime]
+    last_used_at: datetime | None
     usage_count: int
     created_at: datetime
     created_by: str
-    
-    class Config:
-        from_attributes = True
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class APIKeyCreatedResponse(BaseModel):
     """Response quando key é criada (inclui key completa)."""
-    
+
     id: str
     key: str  # Full key (rsk_abc123...) - ONLY shown once!
     key_prefix: str
     name: str
-    description: Optional[str]
+    description: str | None
     scopes: list[str]
-    expires_at: Optional[datetime]
+    expires_at: datetime | None
     created_at: datetime
-    
-    class Config:
-        json_schema_extra = {
+
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "id": "550e8400-e29b-41d4-a716-446655440000",
                 "key": "rsk_abc123xyz789...",
@@ -203,13 +199,13 @@ class APIKeyCreatedResponse(BaseModel):
                 "expires_at": "2025-12-25T00:00:00Z",
                 "created_at": "2024-12-25T10:00:00Z"
             }
-        }
+        })
 
 
 class APIKeyRevoke(BaseModel):
     """Request para revogar key."""
-    
-    reason: Optional[str] = Field(
+
+    reason: str | None = Field(
         None,
         max_length=500,
         description="Motivo da revogação"
@@ -218,7 +214,7 @@ class APIKeyRevoke(BaseModel):
 
 class APIKeyListResponse(BaseModel):
     """Response para list de keys."""
-    
+
     total: int
     keys: list[APIKeyResponse]
 
@@ -244,10 +240,10 @@ router = APIRouter(
     summary="Create API key",
     description="""
     Cria uma nova API key.
-    
+
     **ATENÇÃO:** A key completa só é retornada uma vez!
     Guarde-a em local seguro.
-    
+
     Requer autenticação admin.
     """
 )
@@ -257,21 +253,21 @@ async def create_api_key(
     db: AsyncSession = Depends(get_db)
 ):
     """Cria nova API key."""
-    
+
     # Generate key
     key_id = secrets.token_urlsafe(16)
     key_secret = secrets.token_urlsafe(32)
     full_key = f"rsk_{key_secret}"
-    
+
     # Hash key
     key_hash = hash_api_key(full_key)
     key_prefix = full_key[:10]
-    
+
     # Calculate expiration
     expires_at = None
     if payload.expires_in_days:
-        expires_at = datetime.utcnow() + timedelta(days=payload.expires_in_days)
-    
+        expires_at = datetime.now(timezone.utc) + timedelta(days=payload.expires_in_days)
+
     # Create DB record
     api_key = APIKey(
         id=key_id,
@@ -283,20 +279,20 @@ async def create_api_key(
         expires_at=expires_at,
         created_by=admin_token["user"]  # From admin token
     )
-    
+
     db.add(api_key)
-    
+
     try:
         await db.commit()
         await db.refresh(api_key)
-        
+
         logger.info(
             "api_key_created",
             key_id=key_id,
             name=payload.name,
             created_by=admin_token["user"]
         )
-        
+
         return APIKeyCreatedResponse(
             id=api_key.id,
             key=full_key,  # ONLY time we return full key!
@@ -307,7 +303,7 @@ async def create_api_key(
             expires_at=api_key.expires_at,
             created_at=api_key.created_at
         )
-        
+
     except Exception as e:
         await db.rollback()
         logger.error("api_key_creation_failed", error=str(e))
@@ -329,16 +325,16 @@ async def list_api_keys(
     db: AsyncSession = Depends(get_db)
 ):
     """Lista todas API keys."""
-    
+
     # Build query
     stmt = select(APIKey).order_by(APIKey.created_at.desc())
-    
+
     if not include_revoked:
-        stmt = stmt.where(APIKey.is_revoked == False)
-    
+        stmt = stmt.where(not APIKey.is_revoked)
+
     result = await db.execute(stmt)
     keys = result.scalars().all()
-    
+
     # Convert to response models
     key_responses = []
     for key in keys:
@@ -360,7 +356,7 @@ async def list_api_keys(
                 created_by=key.created_by
             )
         )
-    
+
     return APIKeyListResponse(
         total=len(key_responses),
         keys=key_responses
@@ -379,17 +375,17 @@ async def get_api_key(
     db: AsyncSession = Depends(get_db)
 ):
     """Get API key details."""
-    
+
     stmt = select(APIKey).where(APIKey.id == key_id)
     result = await db.execute(stmt)
     api_key = result.scalar_one_or_none()
-    
+
     if not api_key:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"API key {key_id} not found"
         )
-    
+
     return APIKeyResponse(
         id=api_key.id,
         key_prefix=api_key.key_prefix,
@@ -421,44 +417,44 @@ async def revoke_api_key(
     db: AsyncSession = Depends(get_db)
 ):
     """Revoke API key."""
-    
+
     # Find key
     stmt = select(APIKey).where(APIKey.id == key_id)
     result = await db.execute(stmt)
     api_key = result.scalar_one_or_none()
-    
+
     if not api_key:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"API key {key_id} not found"
         )
-    
+
     if api_key.is_revoked:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="API key already revoked"
         )
-    
+
     # Revoke
     stmt = update(APIKey).where(APIKey.id == key_id).values(
         is_revoked=True,
         is_active=False,
-        revoked_at=datetime.utcnow(),
+        revoked_at=datetime.now(timezone.utc),
         revoked_by=admin_token["user"],
         revoked_reason=payload.reason
     )
-    
+
     await db.execute(stmt)
     await db.commit()
-    
+
     logger.info(
         "api_key_revoked",
         key_id=key_id,
         revoked_by=admin_token["user"],
         reason=payload.reason
     )
-    
-    return None
+
+    return
 
 
 @router.delete(
@@ -473,30 +469,30 @@ async def delete_api_key_permanent(
     db: AsyncSession = Depends(get_db)
 ):
     """Delete API key permanently."""
-    
+
     # Verify exists
     stmt = select(APIKey).where(APIKey.id == key_id)
     result = await db.execute(stmt)
     api_key = result.scalar_one_or_none()
-    
+
     if not api_key:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"API key {key_id} not found"
         )
-    
+
     # Delete
     stmt = delete(APIKey).where(APIKey.id == key_id)
     await db.execute(stmt)
     await db.commit()
-    
+
     logger.warning(
         "api_key_deleted_permanently",
         key_id=key_id,
         deleted_by=admin_token["user"]
     )
-    
-    return None
+
+    return
 
 
 # ============================================================================
@@ -513,26 +509,26 @@ async def get_api_keys_stats(
     db: AsyncSession = Depends(get_db)
 ):
     """Get API keys usage statistics."""
-    
+
     # Count by status
     stmt_total = select(APIKey)
-    stmt_active = stmt_total.where(APIKey.is_active == True, APIKey.is_revoked == False)
-    stmt_revoked = stmt_total.where(APIKey.is_revoked == True)
-    stmt_expired = stmt_total.where(APIKey.expires_at < datetime.utcnow())
-    
+    stmt_active = stmt_total.where(APIKey.is_active, not APIKey.is_revoked)
+    stmt_revoked = stmt_total.where(APIKey.is_revoked)
+    stmt_expired = stmt_total.where(APIKey.expires_at < datetime.now(timezone.utc))
+
     total = len((await db.execute(stmt_total)).scalars().all())
     active = len((await db.execute(stmt_active)).scalars().all())
     revoked = len((await db.execute(stmt_revoked)).scalars().all())
     expired = len((await db.execute(stmt_expired)).scalars().all())
-    
+
     # Most used
     stmt_most_used = select(APIKey).order_by(APIKey.usage_count.desc()).limit(5)
     most_used = (await db.execute(stmt_most_used)).scalars().all()
-    
+
     # Recently created
     stmt_recent = select(APIKey).order_by(APIKey.created_at.desc()).limit(5)
     recent = (await db.execute(stmt_recent)).scalars().all()
-    
+
     return {
         "counts": {
             "total": total,

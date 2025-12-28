@@ -29,7 +29,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, TypeVar
 
@@ -493,9 +493,9 @@ class ToolCatalog:
             run.error = error
 
         if status == ToolRunStatus.IN_PROGRESS and run.started_at is None:
-            run.started_at = datetime.utcnow()
+            run.started_at = datetime.now(timezone.utc)
         if status in {ToolRunStatus.DONE, ToolRunStatus.ERROR, ToolRunStatus.CANCELLED}:
-            run.completed_at = datetime.utcnow()
+            run.completed_at = datetime.now(timezone.utc)
 
         logger.debug("run_updated", run_id=run_id, status=status.value)
         return run
@@ -515,14 +515,14 @@ class ToolCatalog:
         if run and run.status in {ToolRunStatus.QUEUED, ToolRunStatus.IN_PROGRESS}:
             run.cancel_requested = True
             run.status = ToolRunStatus.CANCELLED
-            run.completed_at = datetime.utcnow()
+            run.completed_at = datetime.now(timezone.utc)
             logger.info("run_cancelled", run_id=run_id)
             return True
         return False
 
     def cleanup_completed_runs(self, max_age_seconds: int = 300) -> int:
         """Clean up completed runs older than max_age_seconds."""
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         to_remove = []
 
         for run_id, run in self._active_runs.items():
@@ -1201,7 +1201,7 @@ class SearchHistoryTool:
         limit: int,
     ) -> list[dict[str, Any]]:
         """Search incidents in database.
-        
+
         v5.9.6: Returns empty list until real implementation.
         Mock data was removed to prevent operational confusion.
         """
@@ -1548,7 +1548,7 @@ class TWSCommandTool:
             "target": target,
             "status": "executed",
             "result": f"Command '{command}' executed on {target}",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
     @tool(
@@ -1583,7 +1583,7 @@ class TWSCommandTool:
             "job_name": job_name,
             "status": "modified",
             "changes_applied": schedule_changes,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
 

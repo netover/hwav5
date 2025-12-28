@@ -97,4 +97,4 @@ allowed_ips = ["127.0.0.1"]
 [metadata]
 last_updated = ""
 updated_by = ""
-version = "5.9.8"
+version = "5.9.9"

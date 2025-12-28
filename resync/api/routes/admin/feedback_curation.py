@@ -16,13 +16,12 @@ Version: 5.2.3.20
 """
 
 from datetime import datetime, timezone
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from resync.core.structured_logger import get_logger
 from resync.api.routes.admin.main import verify_admin_credentials
+from resync.core.structured_logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -160,12 +159,12 @@ async def list_pending_feedback(
 ):
     """
     Lista feedbacks pendentes de aprovação.
-    
+
     Prioriza feedbacks com rating negativo e aqueles que já têm
     uma correção sugerida pelo usuário.
     """
     try:
-        from sqlalchemy import and_, select
+        from sqlalchemy import select
 
         from resync.core.database import Feedback, get_session
 
@@ -303,14 +302,14 @@ async def approve_and_incorporate(
 ):
     """
     Aprova feedback e incorpora como conhecimento.
-    
+
     Este é o endpoint principal do fluxo "Golden Record":
-    
+
     1. Atualiza o feedback com a correção do especialista
     2. Marca como aprovado
     3. Se incorporate_to_kb=True, cria documento no vector store
     4. Retorna confirmação com doc_id criado
-    
+
     O documento criado tem máxima prioridade no retrieval porque:
     - source_tier: "verified"
     - authority_tier: 1
@@ -400,7 +399,7 @@ async def reject_feedback(
 ):
     """
     Rejeita um feedback.
-    
+
     Feedbacks rejeitados não são incorporados ao knowledge base,
     mas ficam registrados para análise posterior.
     """
@@ -454,7 +453,7 @@ async def rollback_incorporation(
 ):
     """
     Remove um documento incorporado (rollback).
-    
+
     Use caso o conhecimento incorporado esteja incorreto.
     O feedback volta para status "approved" (não deleta o feedback).
     """
@@ -522,7 +521,7 @@ async def bulk_approve(
 ):
     """
     Aprova múltiplos feedbacks em lote.
-    
+
     Nota: Os feedbacks precisam ter feedback_text preenchido
     (que será usado como user_correction).
     """

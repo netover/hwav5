@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from typing import Any
 
@@ -317,7 +317,7 @@ class AlertingSystem:
         import uuid
 
         alert_id = str(uuid.uuid4())
-        timestamp = timestamp or datetime.utcnow()
+        timestamp = timestamp or datetime.now(timezone.utc)
 
         message = (
             f"Alert '{rule.name}' triggered: {rule.description}. "
@@ -411,7 +411,7 @@ class AlertingSystem:
             if alert.id == alert_id:
                 alert.acknowledged = True
                 alert.acknowledged_by = acknowledged_by
-                alert.acknowledged_at = datetime.utcnow()
+                alert.acknowledged_at = datetime.now(timezone.utc)
 
                 # Move to history
                 self.active_alerts.remove(alert)

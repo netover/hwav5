@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -13,7 +13,6 @@ from resync.core.health import (
     get_health_check_service,
     get_status_color,
     get_status_description,
-    shutdown_health_check_service,
 )
 
 logger = logging.getLogger(__name__)
@@ -606,16 +605,16 @@ async def list_components() -> dict[str, list[dict[str, str]]]:
 async def liveness_probe():
     """
     Liveness probe - Processo está vivo?
-    
+
     Usado por Kubernetes/systemd para detectar processos mortos ou travados.
     Retorna sempre 200 OK se o processo está respondendo.
-    
+
     Returns:
         Status simples indicando que o processo está vivo
     """
     return {
         "status": "alive",
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
@@ -623,22 +622,22 @@ async def liveness_probe():
 async def readiness_probe():
     """
     Readiness probe - Pronto para receber tráfego?
-    
+
     Verifica se as dependências críticas estão disponíveis:
     - PostgreSQL database
     - Redis cache
-    
+
     Usado para decidir se direcionar tráfego para esta instância.
-    
+
     Returns:
         Status 200 se pronto, 503 se não pronto
     """
     from fastapi.responses import JSONResponse
     from sqlalchemy import text
-    
+
     checks = {}
     all_ready = True
-    
+
     # Verifica PostgreSQL
     try:
         from resync.core.database.engine import get_engine
@@ -653,7 +652,7 @@ async def readiness_probe():
             "type": "postgresql"
         }
         all_ready = False
-    
+
     # Verifica Redis
     try:
         from resync.core.redis_init import get_redis_client
@@ -662,65 +661,63 @@ async def readiness_probe():
         checks["redis"] = {"status": "ok"}
     except Exception as e:
         checks["redis"] = {
-            "status": "error", 
+            "status": "error",
             "error": str(e)
         }
         all_ready = False
-    
+
     if all_ready:
         return {
             "status": "ready",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "checks": checks,
         }
-    else:
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={
-                "status": "not_ready",
-                "timestamp": datetime.utcnow().isoformat(),
-                "checks": checks,
-            }
-        )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "not_ready",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "checks": checks,
+        }
+    )
 
 
 @router.get("/startup")
 async def startup_probe():
     """
     Startup probe - Inicialização completa?
-    
+
     Verifica se a aplicação completou a inicialização.
     Usado pelo Kubernetes para saber quando começar a enviar tráfego.
-    
+
     Returns:
         Status 200 se inicializado, 503 se ainda iniciando
     """
     from fastapi.responses import JSONResponse
-    
+
     # Verifica se app_container está inicializado
     try:
         from resync.core.container import app_container
-        
+
         if hasattr(app_container, '_initialized') and app_container._initialized:
             return {
                 "status": "started",
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
-        else:
-            return JSONResponse(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content={
-                    "status": "starting",
-                    "timestamp": datetime.utcnow().isoformat(),
-                }
-            )
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "starting",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
     except Exception as e:
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
                 "status": "not_started",
                 "error": str(e),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 

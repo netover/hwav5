@@ -20,14 +20,14 @@ Version: 5.7.0
 
 from __future__ import annotations
 
-import logging
+import structlog
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 # =============================================================================
@@ -181,13 +181,12 @@ class AuthorityScorer:
         tier_score = self.score_authority_tier(metadata.get("authority_tier"))
 
         # Weighted combination
-        combined = (
+        return (
             self.config.doc_type_weight * doc_type_score
             + self.config.source_weight * source_score
             + self.config.tier_weight * tier_score
         )
 
-        return combined
 
     def rank_by_authority(
         self,

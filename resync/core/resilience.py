@@ -19,7 +19,7 @@ import asyncio
 import random
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from functools import wraps
 from typing import Any, TypeVar
@@ -154,14 +154,14 @@ class CircuitBreaker:
         if self.metrics.last_failure_time is None:
             return True
 
-        elapsed = (datetime.utcnow() - self.metrics.last_failure_time).total_seconds()
+        elapsed = (datetime.now(timezone.utc) - self.metrics.last_failure_time).total_seconds()
         return elapsed >= self.config.recovery_timeout
 
     async def _on_success(self) -> None:
         """Callback para sucesso"""
         self.metrics.successful_calls += 1
         self.metrics.consecutive_failures = 0
-        self.metrics.last_success_time = datetime.utcnow()
+        self.metrics.last_success_time = datetime.now(timezone.utc)
 
         if self.state == CircuitBreakerState.HALF_OPEN:
             self.state = CircuitBreakerState.CLOSED
@@ -175,7 +175,7 @@ class CircuitBreaker:
         """Callback para falha"""
         self.metrics.failed_calls += 1
         self.metrics.consecutive_failures += 1
-        self.metrics.last_failure_time = datetime.utcnow()
+        self.metrics.last_failure_time = datetime.now(timezone.utc)
 
         if (
             self.metrics.consecutive_failures >= self.config.failure_threshold

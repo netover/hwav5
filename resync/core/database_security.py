@@ -437,6 +437,13 @@ class SecureQueryBuilder:
 
         # Add WHERE clause if provided
         if where_clause:
+            # Security: Basic SQL injection prevention
+            # WHERE clause should use parameterized queries with :param_name syntax
+            dangerous_patterns = ['--', ';', '/*', '*/', 'DROP', 'DELETE', 'INSERT', 'UPDATE', 'EXEC', 'UNION']
+            where_upper = where_clause.upper()
+            for pattern in dangerous_patterns:
+                if pattern in where_upper and pattern not in (':',):  # Allow colons for params
+                    raise DatabaseSecurityError(f"Potentially unsafe WHERE clause detected: contains '{pattern}'")
             query += f" WHERE {where_clause}"
 
         # Add ORDER BY if provided

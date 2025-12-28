@@ -12,7 +12,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class SpecialistType(str, Enum):
@@ -49,8 +49,7 @@ class SpecialistConfig(BaseModel):
         default=None, description="Additional custom instructions"
     )
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class SpecialistResponse(BaseModel):
@@ -74,8 +73,7 @@ class SpecialistResponse(BaseModel):
         """Check if response was successful."""
         return self.error is None
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class TeamResponse(BaseModel):
@@ -107,8 +105,7 @@ class TeamResponse(BaseModel):
         """Count of specialists that failed."""
         return sum(1 for r in self.specialist_responses if not r.is_successful)
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class TeamConfig(BaseModel):
@@ -136,8 +133,7 @@ class TeamConfig(BaseModel):
         default_factory=dict, description="Individual specialist configurations"
     )
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class QueryClassification(BaseModel):
@@ -159,8 +155,7 @@ class QueryClassification(BaseModel):
         default_factory=dict, description="Extracted entities (jobs, workstations, etc.)"
     )
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 # ============================================================================

@@ -16,10 +16,10 @@ Design decisions (30 years of experience speaking):
 
 import logging
 import os
-from urllib.parse import urlparse
 from enum import IntEnum
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlparse
 
 if TYPE_CHECKING:
     import redis.asyncio as redis_async

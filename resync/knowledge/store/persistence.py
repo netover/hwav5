@@ -8,7 +8,7 @@ Uses PostgreSQL COPY command for efficient bulk operations.
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from resync.knowledge.config import CFG
@@ -57,7 +57,7 @@ class PgVectorPersistence:
             Snapshot filename
         """
         col = collection or CFG.collection_write
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         filename = f"{col}_{timestamp}.json"
         filepath = self._snapshot_dir / filename
 

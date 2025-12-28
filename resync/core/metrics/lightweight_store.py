@@ -6,7 +6,7 @@ Provides metrics storage using PostgreSQL.
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from typing import Any
 
@@ -113,13 +113,13 @@ class LightweightMetricsStore:
 
     async def get_metric_values(self, metric_name: str, hours: int = 24) -> list[dict[str, Any]]:
         """Get metric values for last N hours."""
-        end = datetime.utcnow()
+        end = datetime.now(timezone.utc)
         start = end - timedelta(hours=hours)
         return await self.query(metric_name, start, end)
 
     async def get_stats(self, metric_name: str, hours: int = 24) -> dict[str, float]:
         """Get aggregate stats for a metric."""
-        end = datetime.utcnow()
+        end = datetime.now(timezone.utc)
         start = end - timedelta(hours=hours)
         return await self._store.data_points.get_metric_stats(metric_name, start, end)
 

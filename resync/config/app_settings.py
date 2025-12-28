@@ -46,7 +46,7 @@ def _get_env_or_fail(key: str, fallback_for_dev: str | None = None) -> str:
 
     v5.9.4: Em produção, variáveis obrigatórias SEMPRE levantam erro se ausentes.
     Nunca retorna string vazia silenciosamente.
-    
+
     In production (ENVIRONMENT=production), missing required vars raise errors.
     In development, returns fallback if provided.
     """

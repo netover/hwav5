@@ -22,12 +22,12 @@ Usage:
 
 import asyncio
 import hashlib
-import time
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
 from functools import wraps
-from typing import Any, Callable
+from typing import Any
 
 import structlog
 
@@ -149,7 +149,7 @@ class TWSAPICache:
         key_parts.extend(str(arg) for arg in args)
         key_parts.extend(f"{k}={v}" for k, v in sorted(kwargs.items()))
         key_str = ":".join(key_parts)
-        return hashlib.md5(key_str.encode()).hexdigest()
+        return hashlib.md5(key_str.encode(), usedforsecurity=False).hexdigest()
 
     async def get(
         self,

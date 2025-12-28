@@ -22,13 +22,13 @@ import resource
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
 import structlog
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 logger = structlog.get_logger(__name__)
 
@@ -179,8 +179,7 @@ class MonitoringConfig(BaseModel):
         default=30, ge=1, le=365, description="Maximum reports to retain"
     )
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 # Default configuration
@@ -231,7 +230,7 @@ class MonitoringDataCollector:
         """Record a query for monitoring."""
         record = {
             "query_id": query_id,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "query_length": len(query_text),
             "word_count": len(query_text.split()),
             "intent": intent or "unknown",
@@ -266,7 +265,7 @@ class MonitoringDataCollector:
         """Record a response for monitoring."""
         record = {
             "query_id": query_id,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "response_length": len(response_text),
             "word_count": len(response_text.split()),
             "specialists_count": len(specialists_used),
@@ -292,7 +291,7 @@ class MonitoringDataCollector:
         """Record user feedback for monitoring."""
         record = {
             "query_id": query_id,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "rating": rating,
             "helpful": helpful,
             "action_taken": action_taken,
@@ -704,7 +703,7 @@ class AIMonitoringService:
         self._apply_resource_limits()
 
         results = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "data_drift": None,
             "prediction_drift": None,
             "target_drift": None,
@@ -714,7 +713,7 @@ class AIMonitoringService:
 
         try:
             # Define time windows
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
             reference_start = now - timedelta(days=self.config.reference_window_days)
             reference_end = now - timedelta(hours=self.config.current_window_hours)
             current_start = reference_end
@@ -787,7 +786,7 @@ class AIMonitoringService:
             results["error"] = str(e)
 
         results["duration_seconds"] = time.time() - start_time
-        self._last_run = datetime.utcnow()
+        self._last_run = datetime.now(timezone.utc)
 
         logger.info(
             "monitoring_run_completed",
@@ -878,7 +877,7 @@ class AIMonitoringService:
             "last_run": self._last_run.isoformat() if self._last_run else None,
             "total_alerts": len(self._alerts),
             "recent_alerts": len(
-                [a for a in self._alerts if a.timestamp > datetime.utcnow() - timedelta(hours=24)]
+                [a for a in self._alerts if a.timestamp > datetime.now(timezone.utc) - timedelta(hours=24)]
             ),
             "evidently_available": EVIDENTLY_AVAILABLE,
         }

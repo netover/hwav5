@@ -597,7 +597,6 @@ class TwsGraphService:
         Returns:
             Job state at that time
         """
-        from datetime import datetime as dt
         from resync.services.advanced_graph_queries import get_advanced_query_service
 
         adv_service = get_advanced_query_service()
@@ -642,6 +641,7 @@ class TwsGraphService:
             Information about first failure
         """
         from datetime import datetime, timedelta
+
         from resync.services.advanced_graph_queries import get_advanced_query_service
 
         since = datetime.now() - timedelta(hours=since_hours)

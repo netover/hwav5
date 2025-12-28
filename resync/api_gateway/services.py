@@ -97,7 +97,7 @@ class TWSService:
             result = await self.tws_client.get_system_status()
 
             # Store in cache
-            await self.cache.set(cache_key, result.dict(), ttl_seconds=30)
+            await self.cache.set(cache_key, result.model_dump(), ttl_seconds=30)
 
             return result
         except Exception as e:
@@ -121,7 +121,7 @@ class TWSService:
             result = await self.tws_client.get_workstations_status()
 
             # Store in cache
-            await self.cache.set(cache_key, [ws.dict() for ws in result], ttl_seconds=30)
+            await self.cache.set(cache_key, [ws.model_dump() for ws in result], ttl_seconds=30)
 
             return result
         except Exception as e:
@@ -145,7 +145,7 @@ class TWSService:
             result = await self.tws_client.get_jobs_status()
 
             # Store in cache
-            await self.cache.set(cache_key, [job.dict() for job in result], ttl_seconds=30)
+            await self.cache.set(cache_key, [job.model_dump() for job in result], ttl_seconds=30)
 
             return result
         except Exception as e:
@@ -169,7 +169,7 @@ class TWSService:
             result = await self.tws_client.get_critical_path_status()
 
             # Store in cache
-            await self.cache.set(cache_key, [cj.dict() for cj in result], ttl_seconds=30)
+            await self.cache.set(cache_key, [cj.model_dump() for cj in result], ttl_seconds=30)
 
             return result
         except Exception as e:
@@ -203,7 +203,7 @@ class TWSService:
                     # Cache the individual result
                     await self.cache.set(
                         f"service_job_status_{job_id}",
-                        job_status.dict() if job_status else None,
+                        job_status.model_dump() if job_status else None,
                         ttl_seconds=30,
                     )
 

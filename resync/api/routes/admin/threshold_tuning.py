@@ -37,8 +37,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from resync.core.structured_logger import get_logger
 from resync.api.routes.admin.main import verify_admin_credentials
+from resync.core.structured_logger import get_logger
 
 logger = get_logger(__name__)
 

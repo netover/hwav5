@@ -23,14 +23,14 @@ Usage:
         grade_hallucination,
         hallucination_check_node,
     )
-    
+
     # Simple usage
     result = await grade_hallucination(
         documents=["The job BATCH_001 failed with RC=12"],
         generation="The job BATCH_001 failed with return code 12.",
         question="What happened to BATCH_001?"
     )
-    
+
     if result.is_grounded:
         print("Response is factually grounded")
     else:
@@ -65,7 +65,7 @@ logger = get_logger(__name__)
 class GradeHallucinations(BaseModel):
     """
     Binary score for hallucination assessment.
-    
+
     This model is used with LLM structured output to get consistent,
     parseable responses from the grading LLM.
     """
@@ -88,7 +88,7 @@ class GradeHallucinations(BaseModel):
 class GradeAnswer(BaseModel):
     """
     Binary score for answer relevance assessment.
-    
+
     Checks if the generation actually addresses the user's question.
     """
 
@@ -119,7 +119,7 @@ class GradeDecision(str, Enum):
 class HallucinationGradeResult:
     """
     Complete result from hallucination grading.
-    
+
     Contains both the binary decision and detailed metadata
     for debugging, monitoring, and continuous improvement.
     """
@@ -223,14 +223,14 @@ A resposta resolve adequadamente a pergunta do usuário?"""
 class HallucinationGrader:
     """
     Hallucination Grader for RAG responses.
-    
+
     Validates that LLM-generated responses are grounded in the retrieved
     documents and actually address the user's question.
-    
+
     Implements a two-stage grading process:
     1. Hallucination check: Is the response grounded in facts?
     2. Answer check: Does the response address the question?
-    
+
     Example:
         grader = HallucinationGrader()
         result = await grader.grade(
@@ -238,7 +238,7 @@ class HallucinationGrader:
             generation=llm_response,
             question=user_query
         )
-        
+
         if result.decision == GradeDecision.USEFUL:
             return llm_response
         else:
@@ -255,7 +255,7 @@ class HallucinationGrader:
     ):
         """
         Initialize the Hallucination Grader.
-        
+
         Args:
             model: LLM model to use for grading (defaults to settings.llm_model)
             temperature: Temperature for grading LLM (0.0 for deterministic)
@@ -286,12 +286,12 @@ class HallucinationGrader:
     ) -> HallucinationGradeResult:
         """
         Grade an LLM generation for hallucination.
-        
+
         Args:
             documents: Retrieved documents/facts (list of strings or single string)
             generation: The LLM-generated response to check
             question: Original user question (optional, for answer relevance check)
-        
+
         Returns:
             HallucinationGradeResult with grading decision and metadata
         """
@@ -384,7 +384,7 @@ class HallucinationGrader:
     ) -> GradeHallucinations:
         """
         Internal method to grade hallucination using LLM.
-        
+
         Uses structured output for reliable parsing.
         """
         from resync.core.utils.llm import call_llm
@@ -594,15 +594,15 @@ async def grade_hallucination(
 ) -> HallucinationGradeResult:
     """
     Convenience function to grade hallucination.
-    
+
     Args:
         documents: Retrieved documents/facts
         generation: LLM-generated response to check
         question: Original user question (optional)
-    
+
     Returns:
         HallucinationGradeResult
-    
+
     Example:
         result = await grade_hallucination(
             documents=["Job BATCH_001 failed with RC=12"],
@@ -625,11 +625,11 @@ async def is_response_grounded(
 ) -> bool:
     """
     Simple boolean check if response is grounded.
-    
+
     Args:
         documents: Retrieved documents/facts
         generation: LLM-generated response
-    
+
     Returns:
         True if grounded, False if hallucination detected
     """
@@ -645,15 +645,15 @@ async def is_response_grounded(
 async def hallucination_check_node(state: dict[str, Any]) -> dict[str, Any]:
     """
     LangGraph node for hallucination checking.
-    
+
     Integrates with the agent graph to validate responses before
     returning them to the user.
-    
+
     Expected state keys:
     - response: The LLM-generated response to check
     - tool_output: Retrieved documents/context (optional)
     - message: Original user message/question
-    
+
     Adds to state:
     - hallucination_check: GradeResult dictionary
     - is_grounded: Boolean flag
@@ -716,7 +716,7 @@ async def hallucination_check_node(state: dict[str, Any]) -> dict[str, Any]:
 def get_hallucination_route(state: dict[str, Any]) -> str:
     """
     Routing function for conditional edge after hallucination check.
-    
+
     Returns:
         - "regenerate" if hallucination detected (for retry)
         - "output" if grounded (proceed to response)

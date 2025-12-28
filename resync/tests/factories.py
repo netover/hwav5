@@ -24,7 +24,7 @@ Usage:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -47,7 +47,48 @@ except ImportError:
 # =============================================================================
 
 
+class DictFactory:
+    """Base factory for dict-based data generation (doesn't need polyfactory)."""
+
+    _faker = None
+
+    @classmethod
+    def _get_faker(cls):
+        if cls._faker is None:
+            try:
+                from faker import Faker
+                cls._faker = Faker()
+            except ImportError:
+                # Simple fallback if faker not installed
+                class SimpleFaker:
+                    def user_name(self): return f"user_{uuid4().hex[:8]}"
+                    def email(self): return f"user_{uuid4().hex[:8]}@example.com"
+                    def name(self): return f"User {uuid4().hex[:8]}"
+                    def sentence(self, nb_words=5): return "Sample sentence for testing purposes"
+                    def text(self, max_nb_chars=200): return "Sample text content for testing."
+                    def paragraph(self): return "Sample paragraph for testing."
+                    def random_element(self, elements):
+                        import random
+                        return random.choice(list(elements))
+                    def date_time_this_year(self): return datetime.now(timezone.utc)
+                cls._faker = SimpleFaker()
+        return cls._faker
+
+    @classmethod
+    def build(cls, **kwargs):
+        raise NotImplementedError("Subclasses must implement build()")
+
+    @classmethod
+    def batch(cls, size: int, **kwargs):
+        return [cls.build(**kwargs) for _ in range(size)]
+
+
 class BaseFactory(ModelFactory):
+    """Base factory for Pydantic model generation."""
+
+    @classmethod
+    def _get_faker(cls):
+        return DictFactory._get_faker()
     """Base factory with common configuration."""
 
     __is_base_factory__ = True
@@ -67,10 +108,8 @@ class BaseFactory(ModelFactory):
 # =============================================================================
 
 
-class UserDataFactory(BaseFactory):
+class UserDataFactory(DictFactory):
     """Factory for user data dictionaries."""
-
-    __model__ = dict
 
     @classmethod
     def build(cls, **kwargs) -> dict[str, Any]:
@@ -84,8 +123,8 @@ class UserDataFactory(BaseFactory):
             "full_name": fake.name(),
             "roles": ["user"],
             "is_active": True,
-            "created_at": datetime.utcnow().isoformat(),
-            "updated_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         defaults.update(kwargs)
         return defaults
@@ -106,10 +145,9 @@ class UserDataFactory(BaseFactory):
 # =============================================================================
 
 
-class IncidentDataFactory(BaseFactory):
+class IncidentDataFactory(DictFactory):
     """Factory for incident data."""
 
-    __model__ = dict
 
     @classmethod
     def build(cls, **kwargs) -> dict[str, Any]:
@@ -127,8 +165,8 @@ class IncidentDataFactory(BaseFactory):
             "severity": fake.random_element(severities),
             "status": fake.random_element(statuses),
             "category": fake.random_element(categories),
-            "created_at": datetime.utcnow().isoformat(),
-            "updated_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
             "resolved_at": None,
             "assigned_to": None,
         }
@@ -143,7 +181,7 @@ class IncidentDataFactory(BaseFactory):
     @classmethod
     def build_resolved(cls, **kwargs) -> dict[str, Any]:
         """Build resolved incident."""
-        return cls.build(status="resolved", resolved_at=datetime.utcnow().isoformat(), **kwargs)
+        return cls.build(status="resolved", resolved_at=datetime.now(timezone.utc).isoformat(), **kwargs)
 
     @classmethod
     def batch(cls, size: int, **kwargs) -> list[dict[str, Any]]:
@@ -156,10 +194,9 @@ class IncidentDataFactory(BaseFactory):
 # =============================================================================
 
 
-class AuditEventFactory(BaseFactory):
+class AuditEventFactory(DictFactory):
     """Factory for audit event data."""
 
-    __model__ = dict
 
     @classmethod
     def build(cls, **kwargs) -> dict[str, Any]:
@@ -182,7 +219,7 @@ class AuditEventFactory(BaseFactory):
             "user_id": str(uuid4()),
             "resource": fake.word(),
             "details": {"ip": fake.ipv4(), "user_agent": fake.user_agent()},
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "correlation_id": str(uuid4()),
         }
         defaults.update(kwargs)
@@ -199,10 +236,9 @@ class AuditEventFactory(BaseFactory):
 # =============================================================================
 
 
-class TWSJobFactory(BaseFactory):
+class TWSJobFactory(DictFactory):
     """Factory for TWS job data."""
 
-    __model__ = dict
 
     @classmethod
     def build(cls, **kwargs) -> dict[str, Any]:
@@ -216,8 +252,8 @@ class TWSJobFactory(BaseFactory):
             "job_stream": f"STREAM_{fake.word().upper()}",
             "workstation": f"WS_{fake.random_int(1, 10):02d}",
             "status": fake.random_element(statuses),
-            "start_time": (datetime.utcnow() - timedelta(hours=1)).isoformat(),
-            "end_time": datetime.utcnow().isoformat() if fake.boolean() else None,
+            "start_time": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(),
+            "end_time": datetime.now(timezone.utc).isoformat() if fake.boolean() else None,
             "return_code": fake.random_int(0, 255),
             "description": fake.sentence(),
             "dependencies": [],
@@ -246,10 +282,9 @@ class TWSJobFactory(BaseFactory):
 # =============================================================================
 
 
-class APIResponseFactory(BaseFactory):
+class APIResponseFactory(DictFactory):
     """Factory for API response data."""
 
-    __model__ = dict
 
     @classmethod
     def build_success(cls, data: Any = None, **kwargs) -> dict[str, Any]:
@@ -258,7 +293,7 @@ class APIResponseFactory(BaseFactory):
             "status": "success",
             "data": data or {},
             "meta": {
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "version": "5.6.0",
             },
             **kwargs,
@@ -281,7 +316,7 @@ class APIResponseFactory(BaseFactory):
                 "status_code": status_code,
             },
             "meta": {
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             },
             **kwargs,
         }
@@ -310,7 +345,7 @@ class APIResponseFactory(BaseFactory):
                 "has_prev": page > 1,
             },
             "meta": {
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             },
         }
 
@@ -320,10 +355,9 @@ class APIResponseFactory(BaseFactory):
 # =============================================================================
 
 
-class HealthCheckFactory(BaseFactory):
+class HealthCheckFactory(DictFactory):
     """Factory for health check data."""
 
-    __model__ = dict
 
     @classmethod
     def build_healthy(cls, **kwargs) -> dict[str, Any]:
@@ -335,7 +369,7 @@ class HealthCheckFactory(BaseFactory):
                 "redis": {"status": "healthy", "latency_ms": 2},
                 "tws": {"status": "healthy", "connections": 3},
             },
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             **kwargs,
         }
 
@@ -349,7 +383,7 @@ class HealthCheckFactory(BaseFactory):
                 "redis": {"status": "degraded", "latency_ms": 500},
                 "tws": {"status": "healthy", "connections": 1},
             },
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             **kwargs,
         }
 
@@ -363,7 +397,7 @@ class HealthCheckFactory(BaseFactory):
                 "redis": {"status": "healthy", "latency_ms": 2},
                 "tws": {"status": "unhealthy", "error": "Timeout"},
             },
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             **kwargs,
         }
 

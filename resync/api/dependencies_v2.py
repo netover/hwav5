@@ -8,7 +8,9 @@ v5.3.20: Added asyncio.Lock() to prevent race conditions during lazy initializat
 import asyncio
 import logging
 from collections.abc import AsyncGenerator
+from typing import Any
 
+from fastapi import HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from resync.core.database import get_db_session
@@ -18,8 +20,37 @@ from resync.core.database.repositories import (
     MetricsStore,
     TWSStore,
 )
+from resync.core.structured_logger import get_logger as _get_logger
 
 logger = logging.getLogger(__name__)
+
+
+# ============================================================================
+# Re-export get_logger for backward compatibility
+# ============================================================================
+def get_logger(name: str = __name__) -> logging.Logger:
+    """Get a structured logger instance."""
+    return _get_logger(name)
+
+
+# ============================================================================
+# User Authentication Dependencies
+# ============================================================================
+async def get_current_user(request: Request) -> dict[str, Any] | None:
+    """
+    Get current authenticated user from request.
+
+    Returns None if no user is authenticated.
+    For routes that require authentication, use verify_admin_credentials instead.
+    """
+    try:
+        from resync.api.routes.core.auth import verify_admin_credentials
+        username = verify_admin_credentials(request)
+        if username:
+            return {"username": username, "authenticated": True}
+    except HTTPException:
+        pass
+    return None
 
 
 # ============================================================================

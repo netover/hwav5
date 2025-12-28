@@ -306,9 +306,10 @@ class SemanticCache:
         - Fast
         - Collision probability is acceptable for cache keys
         - Deterministic
+        - NOT used for security purposes (usedforsecurity=False)
         """
         normalized = query.strip().lower()
-        return hashlib.md5(normalized.encode("utf-8")).hexdigest()
+        return hashlib.md5(normalized.encode("utf-8"), usedforsecurity=False).hexdigest()
 
     def _make_key(self, query_hash: str) -> str:
         """Generate Redis key from query hash."""

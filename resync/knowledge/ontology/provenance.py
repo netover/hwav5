@@ -16,9 +16,9 @@ Version: 5.9.2
 
 import hashlib
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -355,12 +355,11 @@ class ProvenanceTracker:
         filename_lower = filename.lower()
         if filename_lower.endswith(".pdf"):
             return SourceType.PDF
-        elif filename_lower.endswith((".md", ".markdown")):
+        if filename_lower.endswith((".md", ".markdown")):
             return SourceType.MARKDOWN
-        elif filename_lower.endswith((".log", ".txt")):
+        if filename_lower.endswith((".log", ".txt")):
             return SourceType.LOG
-        else:
-            return SourceType.UNKNOWN
+        return SourceType.UNKNOWN
 
     # =========================================================================
     # VERIFICATION
@@ -391,9 +390,9 @@ class ProvenanceTracker:
             if record:
                 record.verification.status = VerificationStatus.VERIFIED
                 record.verification.verified_by = verified_by
-                record.verification.verified_at = datetime.utcnow()
+                record.verification.verified_at = datetime.now(timezone.utc)
                 record.verification.verification_notes = notes
-                record.updated_at = datetime.utcnow()
+                record.updated_at = datetime.now(timezone.utc)
                 updated.append(record)
 
         logger.info(
@@ -430,9 +429,9 @@ class ProvenanceTracker:
             if record:
                 record.verification.status = VerificationStatus.REJECTED
                 record.verification.verified_by = rejected_by
-                record.verification.verified_at = datetime.utcnow()
+                record.verification.verified_at = datetime.now(timezone.utc)
                 record.verification.rejection_reason = reason
-                record.updated_at = datetime.utcnow()
+                record.updated_at = datetime.now(timezone.utc)
                 updated.append(record)
 
         logger.info(
@@ -478,11 +477,11 @@ class ProvenanceTracker:
                 and not record.extraction.validation_errors
             ):
                 record.verification.status = VerificationStatus.AUTO_VERIFIED
-                record.verification.verified_at = datetime.utcnow()
+                record.verification.verified_at = datetime.now(timezone.utc)
                 record.verification.verification_notes = (
                     f"Auto-verified: confidence={record.extraction.confidence_score:.2f}"
                 )
-                record.updated_at = datetime.utcnow()
+                record.updated_at = datetime.now(timezone.utc)
 
                 logger.debug(
                     "entity_auto_verified",

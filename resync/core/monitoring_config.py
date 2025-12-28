@@ -11,7 +11,7 @@ Versão: 5.2
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class PollingMode(str, Enum):
@@ -367,8 +367,7 @@ class MonitoringConfig(BaseModel):
             },
         }
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 # =============================================================================

@@ -20,14 +20,14 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional, Union
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from resync.core.structured_logger import get_logger
 from resync.settings import settings
@@ -96,8 +96,7 @@ class PromptConfig(BaseModel):
     ab_test_group: str | None = Field(None, description="A/B test group identifier")
     ab_test_weight: float = Field(default=1.0, ge=0, le=1, description="Weight for A/B selection")
 
-    class Config:
-        json_encoders = {datetime: lambda v: v.isoformat()}
+    model_config = ConfigDict(json_encoders={datetime: lambda v: v.isoformat()})
 
 
 class PromptTemplate:
@@ -503,8 +502,8 @@ Se houver erros, explique o que pode ter acontecido.""",
         if config.id in self._prompts:
             raise ValueError(f"Prompt '{config.id}' already exists")
 
-        config.created_at = datetime.utcnow()
-        config.updated_at = datetime.utcnow()
+        config.created_at = datetime.now(timezone.utc)
+        config.updated_at = datetime.now(timezone.utc)
 
         self._prompts[config.id] = config
         self._templates[config.id] = PromptTemplate(config)
@@ -540,7 +539,7 @@ Se houver erros, explique o que pode ter acontecido.""",
             if hasattr(config, key):
                 setattr(config, key, value)
 
-        config.updated_at = datetime.utcnow()
+        config.updated_at = datetime.now(timezone.utc)
 
         # Rebuild template
         self._templates[prompt_id] = PromptTemplate(config)

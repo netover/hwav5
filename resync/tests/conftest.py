@@ -236,7 +236,7 @@ def admin_user_data() -> dict:
 @pytest.fixture
 def auth_headers(test_user_data) -> dict:
     """Create authentication headers for testing."""
-    from datetime import datetime, timedelta
+    from datetime import datetime, timezone, timedelta
 
     import jwt
 
@@ -247,8 +247,8 @@ def auth_headers(test_user_data) -> dict:
         "username": test_user_data["username"],
         "email": test_user_data["email"],
         "roles": test_user_data["roles"],
-        "exp": datetime.utcnow() + timedelta(hours=1),
-        "iat": datetime.utcnow(),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+        "iat": datetime.now(timezone.utc),
     }
 
     token = jwt.encode(payload, secret_key, algorithm="HS256")
@@ -259,7 +259,7 @@ def auth_headers(test_user_data) -> dict:
 @pytest.fixture
 def admin_auth_headers(admin_user_data) -> dict:
     """Create admin authentication headers for testing."""
-    from datetime import datetime, timedelta
+    from datetime import datetime, timezone, timedelta
 
     import jwt
 
@@ -270,8 +270,8 @@ def admin_auth_headers(admin_user_data) -> dict:
         "username": admin_user_data["username"],
         "email": admin_user_data["email"],
         "roles": admin_user_data["roles"],
-        "exp": datetime.utcnow() + timedelta(hours=1),
-        "iat": datetime.utcnow(),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+        "iat": datetime.now(timezone.utc),
     }
 
     token = jwt.encode(payload, secret_key, algorithm="HS256")
@@ -318,7 +318,7 @@ def frozen_time():
                 # Time is frozen
                 pass
     """
-    from datetime import datetime
+    from datetime import datetime, timezone
     from unittest.mock import patch
 
     class FrozenTime:

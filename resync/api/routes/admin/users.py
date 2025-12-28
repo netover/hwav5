@@ -94,7 +94,7 @@ async def list_users(
 async def create_user(user: UserCreate):
     """Create a new user."""
     import uuid
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     # Check if username exists
     if any(u["username"] == user.username for u in _users.values()):
@@ -126,7 +126,7 @@ async def create_user(user: UserCreate):
         "role": user.role,
         "is_active": True,
         "is_verified": False,
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "last_login": None,
     }
 

@@ -6,7 +6,7 @@ for security and compliance purposes.
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 from urllib.parse import urlparse
@@ -62,7 +62,7 @@ class CORSMonitor:
                 self.allowed_origins.add(origin)
 
         cors_info = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "origin": origin,
             "method": method,
             "requested_headers": requested_headers,
@@ -96,7 +96,7 @@ class CORSMonitor:
             requested_headers: Headers that were requested
         """
         violation = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "origin": origin,
             "path": path,
             "method": method,

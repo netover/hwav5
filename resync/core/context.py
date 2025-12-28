@@ -207,7 +207,7 @@ class RequestContext:
         self.correlation_id = correlation_id
         self.user_id = user_id
         self.request_id = request_id
-        self.tokens = []
+        self.tokens: list[tuple[str, Token[str | None]]] = []
 
     def __enter__(self):
         """Entra no contexto, definindo os valores."""

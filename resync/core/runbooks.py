@@ -7,6 +7,7 @@ identifying, diagnosing, and resolving specific types of incidents.
 """
 
 import datetime
+from datetime import timezone
 
 
 class IncidentRunbook:
@@ -15,8 +16,8 @@ class IncidentRunbook:
     def __init__(self, title: str, description: str):
         self.title = title
         self.description = description
-        self.created_at = datetime.datetime.utcnow()
-        self.last_updated = datetime.datetime.utcnow()
+        self.created_at = datetime.datetime.now(timezone.utc)
+        self.last_updated = datetime.datetime.now(timezone.utc)
 
     def execute(self, context: dict) -> dict:
         """Execute the runbook with the given context"""

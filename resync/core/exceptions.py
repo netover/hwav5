@@ -8,7 +8,7 @@ Este módulo implementa uma hierarquia completa de exceções seguindo as melhor
 - Separação entre erros de cliente (4xx) e servidor (5xx)
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -175,7 +175,7 @@ class BaseAppException(Exception):
         self.details = details or {}
         self.correlation_id = correlation_id
         self.severity = severity
-        self.timestamp = datetime.utcnow()
+        self.timestamp = datetime.now(timezone.utc)
         self.original_exception = original_exception
 
     def to_dict(self) -> dict[str, Any]:

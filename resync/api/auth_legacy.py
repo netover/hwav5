@@ -12,7 +12,7 @@ import asyncio
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 import jwt
@@ -34,17 +34,18 @@ security = HTTPBearer(auto_error=False)
 def _get_secret_key() -> str:
     """Get secret key from settings, fail fast if not configured in production."""
     import os
+
     from resync.settings import settings
-    
+
     # Try to get secret_key (lowercase - correct attribute name)
     secret = getattr(settings, "secret_key", None)
-    
+
     if secret is not None:
         # Handle SecretStr from Pydantic
         if hasattr(secret, "get_secret_value"):
             return secret.get_secret_value()
         return str(secret)
-    
+
     # In production, MUST have secret_key configured
     env = os.getenv("ENVIRONMENT", "development").lower()
     if env == "production":
@@ -52,7 +53,7 @@ def _get_secret_key() -> str:
             "CRITICAL: SECRET_KEY/secret_key must be configured in production. "
             "Application cannot start with default/fallback secret."
         )
-    
+
     # Development only - log warning
     import logging
     logging.getLogger(__name__).warning(
@@ -128,7 +129,7 @@ class SecureAuthenticator:
                 extra={
                     "ip": request_ip,
                     "username_provided": username[:3] + "***",  # Partial for logs
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                 },
             )
 
@@ -141,7 +142,7 @@ class SecureAuthenticator:
 
         logger.info(
             "Successful authentication",
-            extra={"ip": request_ip, "timestamp": datetime.utcnow().isoformat()},
+            extra={"ip": request_ip, "timestamp": datetime.now(timezone.utc).isoformat()},
         )
 
         return True, None
@@ -171,7 +172,7 @@ class SecureAuthenticator:
     async def _record_failed_attempt(self, ip: str) -> None:
         """Record failed authentication attempt."""
         async with self._lockout_lock:
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             if ip not in self._failed_attempts:
                 self._failed_attempts[ip] = []
@@ -198,7 +199,7 @@ class SecureAuthenticator:
         if ip not in self._failed_attempts:
             return False
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         cutoff = now - self._lockout_duration
 
         # Count recent attempts
@@ -213,7 +214,7 @@ class SecureAuthenticator:
 
         oldest_attempt = min(self._failed_attempts[ip])
         unlock_time = oldest_attempt + self._lockout_duration
-        remaining = (unlock_time - datetime.utcnow()).total_seconds() / 60
+        remaining = (unlock_time - datetime.now(timezone.utc)).total_seconds() / 60
 
         return max(0, int(remaining))
 
@@ -280,9 +281,9 @@ def create_access_token(data: dict[str, Any], expires_delta: timedelta | None = 
     """
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)

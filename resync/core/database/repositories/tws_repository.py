@@ -6,7 +6,7 @@ PostgreSQL implementation replacing SQLite-based tws_status_store.py.
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 from sqlalchemy import and_, func, or_, select
@@ -233,7 +233,7 @@ class TWSEventRepository(TimestampedRepository[TWSEvent]):
             event_id,
             acknowledged=True,
             acknowledged_by=acknowledged_by,
-            acknowledged_at=datetime.utcnow(),
+            acknowledged_at=datetime.now(timezone.utc),
         )
 
     async def get_events_by_severity(
@@ -274,7 +274,7 @@ class TWSPatternRepository(BaseRepository[TWSPattern]):
             if record:
                 # Update existing
                 record.occurrences += 1
-                record.last_seen = datetime.utcnow()
+                record.last_seen = datetime.now(timezone.utc)
                 record.confidence = max(record.confidence, pattern.confidence)
                 if pattern.pattern_data:
                     record.pattern_data = pattern.pattern_data
@@ -366,7 +366,7 @@ class TWSProblemSolutionRepository(BaseRepository[TWSProblemSolution]):
                     solution.success_count += 1
                 else:
                     solution.failure_count += 1
-                solution.last_used = datetime.utcnow()
+                solution.last_used = datetime.now(timezone.utc)
                 await session.commit()
                 await session.refresh(solution)
             return solution
@@ -418,7 +418,7 @@ class TWSStore:
 
     async def get_failed_jobs(self, hours: int = 24, limit: int = 100) -> list[TWSJobStatus]:
         """Get recently failed jobs."""
-        since = datetime.utcnow() - timedelta(hours=hours)
+        since = datetime.now(timezone.utc) - timedelta(hours=hours)
         return await self.jobs.get_failed_jobs(since, limit)
 
     async def get_status_summary(self) -> dict[str, int]:
@@ -485,7 +485,7 @@ class TWSStore:
     # Cleanup Methods
     async def cleanup_old_data(self, days: int = 30) -> dict[str, int]:
         """Clean up old data."""
-        cutoff = datetime.utcnow() - timedelta(days=days)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
 
         deleted = {
             "jobs": await self.jobs.delete_older_than(cutoff),

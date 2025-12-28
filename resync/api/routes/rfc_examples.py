@@ -7,7 +7,7 @@ Este módulo demonstra o uso completo de:
 - Respostas padronizadas
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated, Any
 from uuid import uuid4
 
@@ -78,7 +78,7 @@ _books_db: list[Book] = [
         author="Robert C. Martin",
         isbn="978-0132350884",
         published_year=2008,
-        created_at=datetime.utcnow().isoformat() + "Z",
+        created_at=datetime.now(timezone.utc).isoformat() + "Z",
     ),
     Book(
         id=str(uuid4()),
@@ -86,7 +86,7 @@ _books_db: list[Book] = [
         author="Andrew Hunt",
         isbn="978-0201616224",
         published_year=1999,
-        created_at=datetime.utcnow().isoformat() + "Z",
+        created_at=datetime.now(timezone.utc).isoformat() + "Z",
     ),
 ]
 
@@ -318,7 +318,7 @@ async def create_book(book_data: BookCreate):
         author=book_data.author,
         isbn=book_data.isbn,
         published_year=book_data.published_year,
-        created_at=datetime.utcnow().isoformat() + "Z",
+        created_at=datetime.now(timezone.utc).isoformat() + "Z",
     )
 
     _books_db.append(book)

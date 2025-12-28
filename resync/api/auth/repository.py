@@ -5,7 +5,7 @@ Provides user authentication storage using PostgreSQL.
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from resync.core.database.models import UserProfile
 from resync.core.database.repositories import BaseRepository
@@ -81,7 +81,7 @@ class UserRepository:
 
     async def update_last_login(self, user_id: str) -> UserProfile | None:
         """Update user's last login timestamp."""
-        return await self.update_user(user_id, last_active=datetime.utcnow())
+        return await self.update_user(user_id, last_active=datetime.now(timezone.utc))
 
     # Sync methods for backward compatibility
     def create_user_sync(self, user_id: str, **kwargs) -> None:

@@ -479,17 +479,17 @@ class HNSWConfig:
     ef_search: int = 200  # Query-time search depth (100-500)
 
     @classmethod
-    def high_recall(cls) -> "HNSWConfig":
+    def high_recall(cls) -> HNSWConfig:
         """Configuration optimized for maximum recall (>99%)."""
         return cls(m=32, ef_construction=400, ef_search=500)
 
     @classmethod
-    def balanced(cls) -> "HNSWConfig":
+    def balanced(cls) -> HNSWConfig:
         """Balanced configuration (95-98% recall)."""
         return cls(m=16, ef_construction=256, ef_search=200)
 
     @classmethod
-    def low_latency(cls) -> "HNSWConfig":
+    def low_latency(cls) -> HNSWConfig:
         """Configuration optimized for low latency (~85% recall)."""
         return cls(m=12, ef_construction=128, ef_search=50)
 

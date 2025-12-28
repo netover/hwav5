@@ -11,7 +11,7 @@ Security: All endpoints require admin authentication.
 """
 
 import logging
-from typing import Annotated, Any
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -19,10 +19,10 @@ from pydantic import BaseModel, Field
 from resync.api.auth import verify_admin_credentials
 from resync.knowledge.config import CFG
 from resync.knowledge.retrieval.reranker_interface import (
+    IReranker,
     RerankGatingConfig,
     RerankGatingPolicy,
     create_reranker,
-    IReranker,
 )
 
 logger = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ def get_reranker_instance() -> IReranker:
 
 class GatingConfigResponse(BaseModel):
     """Response model for gating configuration."""
-    
+
     enabled: bool = Field(description="Whether gating is enabled")
     score_low_threshold: float = Field(description="Activate rerank if top1 < threshold")
     margin_threshold: float = Field(description="Activate rerank if top1-top2 < margin")
@@ -76,7 +76,7 @@ class GatingConfigResponse(BaseModel):
 
 class GatingStatsResponse(BaseModel):
     """Response model for gating statistics."""
-    
+
     total_decisions: int = Field(description="Total gating decisions made")
     rerank_activated: int = Field(description="Times rerank was activated")
     rerank_rate: float = Field(description="Rerank activation rate (0-1)")
@@ -86,7 +86,7 @@ class GatingStatsResponse(BaseModel):
 
 class RerankerInfoResponse(BaseModel):
     """Response model for reranker information."""
-    
+
     type: str = Field(description="Reranker type (noop, cross_encoder)")
     enabled: bool = Field(description="Whether reranking is enabled")
     available: bool = Field(description="Whether reranker is available")
@@ -99,7 +99,7 @@ class RerankerInfoResponse(BaseModel):
 
 class UpdateGatingConfigRequest(BaseModel):
     """Request model for updating gating configuration."""
-    
+
     enabled: bool | None = Field(
         default=None,
         description="Enable/disable gating"
@@ -126,7 +126,7 @@ class UpdateGatingConfigRequest(BaseModel):
 
 class UpdateGatingConfigResponse(BaseModel):
     """Response model for config update."""
-    
+
     message: str
     old_config: GatingConfigResponse
     new_config: GatingConfigResponse
@@ -134,7 +134,7 @@ class UpdateGatingConfigResponse(BaseModel):
 
 class FullStatusResponse(BaseModel):
     """Combined status response."""
-    
+
     reranker: RerankerInfoResponse
     gating: GatingStatsResponse
     rag_config: dict[str, Any]
@@ -156,10 +156,10 @@ async def get_full_status() -> FullStatusResponse:
     try:
         policy = get_gating_policy()
         reranker = get_reranker_instance()
-        
+
         reranker_info = reranker.get_info()
         gating_stats = policy.get_stats()
-        
+
         return FullStatusResponse(
             reranker=RerankerInfoResponse(
                 type=reranker_info.get("type", "unknown"),
@@ -210,7 +210,7 @@ async def get_full_status() -> FullStatusResponse:
 async def get_gating_config() -> GatingConfigResponse:
     """Get current gating configuration."""
     policy = get_gating_policy()
-    
+
     return GatingConfigResponse(
         enabled=policy.config.enabled,
         score_low_threshold=policy.config.score_low_threshold,
@@ -231,7 +231,7 @@ async def get_gating_stats() -> GatingStatsResponse:
     """Get gating statistics."""
     policy = get_gating_policy()
     stats = policy.get_stats()
-    
+
     return GatingStatsResponse(
         total_decisions=stats["total_decisions"],
         rerank_activated=stats["rerank_activated"],
@@ -259,7 +259,7 @@ async def update_gating_config(
 ) -> UpdateGatingConfigResponse:
     """Update gating configuration at runtime."""
     policy = get_gating_policy()
-    
+
     # Capture old config
     old_config = GatingConfigResponse(
         enabled=policy.config.enabled,
@@ -269,24 +269,24 @@ async def update_gating_config(
         entropy_check_enabled=policy.config.enable_entropy_check,
         entropy_threshold=policy.config.entropy_threshold,
     )
-    
+
     # Apply updates
     if request.enabled is not None:
         policy.config.enabled = request.enabled
         logger.info(f"Gating enabled set to: {request.enabled}")
-    
+
     if request.score_low_threshold is not None:
         policy.config.score_low_threshold = request.score_low_threshold
         logger.info(f"Score low threshold set to: {request.score_low_threshold}")
-    
+
     if request.margin_threshold is not None:
         policy.config.margin_threshold = request.margin_threshold
         logger.info(f"Margin threshold set to: {request.margin_threshold}")
-    
+
     if request.max_candidates is not None:
         policy.config.max_candidates = request.max_candidates
         logger.info(f"Max candidates set to: {request.max_candidates}")
-    
+
     # Capture new config
     new_config = GatingConfigResponse(
         enabled=policy.config.enabled,
@@ -296,7 +296,7 @@ async def update_gating_config(
         entropy_check_enabled=policy.config.enable_entropy_check,
         entropy_threshold=policy.config.entropy_threshold,
     )
-    
+
     return UpdateGatingConfigResponse(
         message="Gating configuration updated successfully",
         old_config=old_config,
@@ -313,7 +313,7 @@ async def reset_gating_stats() -> dict[str, str]:
     """Reset gating statistics."""
     policy = get_gating_policy()
     policy.reset_stats()
-    
+
     logger.info("Gating statistics reset")
     return {"message": "Gating statistics reset successfully"}
 
@@ -328,7 +328,7 @@ async def get_reranker_info_endpoint() -> RerankerInfoResponse:
     """Get reranker information."""
     reranker = get_reranker_instance()
     info = reranker.get_info()
-    
+
     return RerankerInfoResponse(
         type=info.get("type", "unknown"),
         enabled=info.get("enabled", False),
@@ -349,7 +349,7 @@ async def get_reranker_info_endpoint() -> RerankerInfoResponse:
 async def preload_reranker_model() -> dict[str, Any]:
     """Preload reranker model."""
     reranker = get_reranker_instance()
-    
+
     # Check if it's a CrossEncoderReranker with preload method
     if hasattr(reranker, "preload"):
         success = reranker.preload()
@@ -358,12 +358,11 @@ async def preload_reranker_model() -> dict[str, Any]:
                 "message": "Reranker model preloaded successfully",
                 "status": "loaded",
             }
-        else:
-            return {
-                "message": "Failed to preload reranker model",
-                "status": "failed",
-            }
-    
+        return {
+            "message": "Failed to preload reranker model",
+            "status": "failed",
+        }
+
     return {
         "message": "Reranker does not support preloading (NoOp or unavailable)",
         "status": "skipped",

@@ -10,6 +10,9 @@ from .auth import (
     User,
     UserRole,
 )
+
+# AdminUser is an alias for User (for backward compatibility with admin repositories)
+AdminUser = User
 from .stores import (
     ActiveLearningCandidate,
     # Audit Models
@@ -68,6 +71,7 @@ __all__ = [
     "AuditLog",
     # Auth Models
     "User",
+    "AdminUser",
     # Analytics Models
     "UserProfile",
     "SessionHistory",

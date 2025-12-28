@@ -7,7 +7,6 @@ initialization logic following the factory pattern.
 
 import hashlib
 import os
-import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -168,7 +167,7 @@ class ApplicationFactory:
                     hint="Dashboard metrics will be unavailable",
                 )
 
-            # v5.9.8: Cache warming on startup
+            # v5.9.9: Cache warming on startup
             try:
                 from resync.core.cache_utils import warmup_cache_on_startup
 
@@ -181,28 +180,28 @@ class ApplicationFactory:
                     hint="Cache will start cold but will warm naturally",
                 )
 
-            # v5.9.8: Initialize GraphRAG (Subgraph Retrieval + Auto-Discovery)
+            # v5.9.9: Initialize GraphRAG (Subgraph Retrieval + Auto-Discovery)
             try:
                 from resync.core.graphrag_integration import initialize_graphrag
-                from resync.services.llm_service import get_llm_service
-                from resync.services.tws_service import get_tws_client
                 from resync.core.redis_init import get_redis_client
                 from resync.knowledge.retrieval.graph import get_knowledge_graph
+                from resync.services.llm_service import get_llm_service
+                from resync.services.tws_service import get_tws_client
 
                 # Check if GraphRAG should be enabled
                 graphrag_enabled = getattr(settings, "GRAPHRAG_ENABLED", True)
-                
+
                 if graphrag_enabled:
                     llm_service = get_llm_service()
                     kg = await get_knowledge_graph()
                     tws_client = await get_tws_client()
-                    
+
                     try:
                         redis_client = get_redis_client()
                     except Exception:
                         redis_client = None
                         app_logger.warning("GraphRAG will run without Redis cache")
-                    
+
                     await initialize_graphrag(
                         llm_service=llm_service,
                         knowledge_graph=kg,
@@ -210,11 +209,11 @@ class ApplicationFactory:
                         redis_client=redis_client,
                         enabled=True
                     )
-                    
+
                     app_logger.info("graphrag_initialized", features=["subgraph_retrieval", "auto_discovery"])
                 else:
                     app_logger.info("graphrag_disabled_by_config")
-                    
+
             except Exception as e:
                 app_logger.warning(
                     "graphrag_initialization_failed",
@@ -222,10 +221,10 @@ class ApplicationFactory:
                     hint="GraphRAG features will be disabled, but system will continue normally",
                 )
 
-            # ✅ v5.9.8: Initialize unified config system with hot reload
+            # ✅ v5.9.9: Initialize unified config system with hot reload
             try:
                 from resync.core.unified_config import initialize_config_system
-                
+
                 await initialize_config_system()
                 logger.info(
                     "unified_config_initialized",
@@ -250,8 +249,7 @@ class ApplicationFactory:
                 error_details=e.details,
                 hint=e.details.get("hint"),
             )
-            sys.exit(2)
-
+            raise
         except RedisAuthError as e:
             app_logger.error(
                 "redis_authentication_error",
@@ -260,8 +258,7 @@ class ApplicationFactory:
                 hint=e.details.get("hint"),
                 example_redis_url="redis://:suasenha@localhost:6379",
             )
-            sys.exit(3)
-
+            raise
         except RedisConnectionError as e:
             app_logger.error(
                 "redis_connection_error",
@@ -275,8 +272,7 @@ class ApplicationFactory:
                     "test_command": "redis-cli ping (should return 'PONG')",
                 },
             )
-            sys.exit(4)
-
+            raise
         except RedisTimeoutError as e:
             app_logger.error(
                 "redis_timeout_error",
@@ -284,8 +280,7 @@ class ApplicationFactory:
                 error_details=e.details,
                 hint=e.details.get("hint"),
             )
-            sys.exit(5)
-
+            raise
         except RedisInitializationError as e:
             app_logger.error(
                 "redis_initialization_error",
@@ -293,8 +288,7 @@ class ApplicationFactory:
                 error_details=e.details,
                 hint=e.details.get("hint"),
             )
-            sys.exit(6)
-
+            raise
         except Exception as e:
             logger.critical("application_startup_failed", error=str(e), exc_info=True)
             raise
@@ -340,7 +334,7 @@ class ApplicationFactory:
                 # Shutdown unified config system
                 try:
                     from resync.core.unified_config import shutdown_config_system
-                    
+
                     shutdown_config_system()
                     app_logger.info("unified_config_shutdown_successful")
                 except Exception as e:
@@ -487,7 +481,7 @@ class ApplicationFactory:
             try:
                 from resync.api.middleware.rate_limiter import RateLimitMiddleware
                 from resync.core.redis_init import get_redis_client
-                
+
                 redis_client = get_redis_client()
                 self.app.add_middleware(
                     RateLimitMiddleware,
@@ -571,7 +565,7 @@ class ApplicationFactory:
 
         # Additional routers from main_improved
         try:
-            from resync.api.endpoints import api_router
+            from resync.api.endpoints import router as api_router
             from resync.api.health import config_router
             from resync.api.rag_upload import router as rag_upload_router
 
@@ -581,7 +575,7 @@ class ApplicationFactory:
         except ImportError as e:
             logger.warning("optional_routers_not_available", error=str(e))
 
-        # v5.9.8: Enhanced endpoints (orchestrator-based)
+        # v5.9.9: Enhanced endpoints (orchestrator-based)
         try:
             from resync.api.enhanced_endpoints import enhanced_router
 
@@ -590,7 +584,7 @@ class ApplicationFactory:
         except ImportError as e:
             logger.warning("enhanced_endpoints_not_available", error=str(e))
 
-        # v5.9.8: GraphRAG admin endpoints
+        # v5.9.9: GraphRAG admin endpoints
         try:
             from resync.api.graphrag_admin import router as graphrag_admin_router
 
@@ -599,10 +593,10 @@ class ApplicationFactory:
         except ImportError as e:
             logger.warning("graphrag_admin_not_available", error=str(e))
 
-        # Register unified config API (v5.9.8)
+        # Register unified config API (v5.9.9)
         try:
             from resync.api.unified_config_api import router as unified_config_router
-            
+
             self.app.include_router(unified_config_router)
             logger.info("unified_config_endpoints_registered", prefix="/api/admin/config")
         except ImportError as e:
@@ -633,11 +627,17 @@ class ApplicationFactory:
             )
             from resync.api.routes.admin.rag_reranker import router as rag_reranker_router
             from resync.api.routes.admin.semantic_cache import router as semantic_cache_router
+            from resync.api.routes.admin.settings_manager import router as settings_manager_router
             from resync.api.routes.admin.teams import router as teams_router
+            from resync.api.routes.admin.teams_webhook_admin import router as teams_webhook_admin_router
+            from resync.api.routes.admin.teams_notifications_admin import router as teams_notifications_admin_router
             from resync.api.routes.admin.threshold_tuning import router as threshold_tuning_router
             from resync.api.routes.admin.tws_instances import router as tws_instances_router
             from resync.api.routes.admin.users import router as admin_users_router
             from resync.api.routes.admin.v2 import router as admin_v2_router
+
+            # Teams webhook public endpoint
+            from resync.api.routes.teams_webhook import router as teams_webhook_router
 
             # Other routes (migrated from fastapi_app)
             from resync.api.routes.core.status import router as status_router
@@ -659,7 +659,10 @@ class ApplicationFactory:
             unified_admin_routers = [
                 (backup_router, "/api/v1/admin", ["Admin - Backup"]),
                 (admin_config_router, "/api/v1/admin", ["Admin - Config"]),
+                (settings_manager_router, "/api/v1/admin", ["Admin - Settings Manager"]),
                 (teams_router, "/api/v1/admin", ["Admin - Teams"]),
+                (teams_webhook_admin_router, "/api", ["Admin - Teams Webhook Users"]),
+                (teams_notifications_admin_router, "/api", ["Admin - Teams Notifications"]),
                 (tws_instances_router, "/api/v1/admin", ["Admin - TWS Instances"]),
                 (admin_users_router, "/api/v1/admin", ["Admin - Users"]),
                 (semantic_cache_router, "/api/v1/admin", ["Admin - Semantic Cache"]),
@@ -684,6 +687,7 @@ class ApplicationFactory:
                 (status_router, "/api/v1", ["Status"]),
                 # learning_router removed in v5.9.3
                 (rag_query_router, "/api/v1/rag", ["RAG"]),
+                (teams_webhook_router, "", ["Teams Webhook"]),
             ]
 
             for router, prefix, tags in unified_admin_routers + unified_monitoring_routers + unified_other_routers:

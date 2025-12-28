@@ -25,7 +25,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
 
 # =============================================================================
 # ENUMS
@@ -73,9 +73,7 @@ class ResourceType(str, Enum):
 class TWSBaseModel(BaseModel):
     """Base model for TWS validators with common configuration."""
 
-    class Config:
-        extra = "allow"  # Allow extra fields for flexibility
-        str_strip_whitespace = True  # Clean up whitespace
+    model_config = ConfigDict(extra="allow", str_strip_whitespace=True)
 
 
 # =============================================================================

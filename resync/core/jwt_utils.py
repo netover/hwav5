@@ -190,9 +190,10 @@ def verify_token(
         )
         return True, payload
 
-    except jwt.ExpiredSignatureError if JWT_LIBRARY == "pyjwt" else JWTError:
-        return False, "Token has expired"
     except JWTError as e:
+        error_msg = str(e).lower()
+        if "expired" in error_msg or "expir" in error_msg:
+            return False, "Token has expired"
         return False, f"Invalid token: {str(e)}"
     except Exception as e:
         return False, f"Token verification failed: {str(e)}"

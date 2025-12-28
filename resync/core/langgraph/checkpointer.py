@@ -24,7 +24,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -84,7 +84,7 @@ class CheckpointRecord:
         self.parent_id = parent_id
         self.checkpoint = checkpoint or {}
         self.metadata = metadata or {}
-        self.created_at = created_at or datetime.utcnow()
+        self.created_at = created_at or datetime.now(timezone.utc)
         self.expires_at = expires_at
 
 
@@ -298,7 +298,7 @@ class PostgresCheckpointer(BaseCheckpointSaver if LANGGRAPH_AVAILABLE else objec
         from resync.core.database.engine import get_db_session
 
         # Calculate expiration
-        expires_at = datetime.utcnow() + timedelta(hours=self.ttl_hours)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=self.ttl_hours)
 
         # Serialize
         json_str, compressed = self._serialize(checkpoint)

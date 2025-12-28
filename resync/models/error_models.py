@@ -1,6 +1,6 @@
 """Standardized error response models for the FastAPI application."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 from uuid import uuid4
@@ -458,10 +458,10 @@ class RateLimitErrorResponse(BaseErrorResponse):
         # Handle case where window is provided instead of reset_time
         if window is not None and reset_time is None:
             # For simplicity, we'll create a future datetime based on the window
-            from datetime import datetime, timedelta
+            from datetime import datetime, timezone, timedelta
 
             # This is a simplified implementation - in a real scenario, you'd calculate the actual reset time
-            reset_time = datetime.utcnow() + timedelta(seconds=60)  # Default to 1 minute
+            reset_time = datetime.now(timezone.utc) + timedelta(seconds=60)  # Default to 1 minute
 
         # Build contextual message with request information
         message = f"Rate limit exceeded. Limit: {limit} requests"

@@ -3,7 +3,7 @@ import contextlib
 import time
 
 import pytest
-from resync.core.async_cache import AsyncTTLCache
+from resync.core.cache.async_cache import AsyncTTLCache
 
 
 @pytest.fixture

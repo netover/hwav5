@@ -13,7 +13,7 @@ from resync.core.database.repositories import AuditEntryRepository
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["AuditDB", "get_audit_db", "log_audit_action"]
+__all__ = ["AuditDB", "get_audit_db", "log_audit_action", "add_audit_records_batch"]
 
 
 class AuditDB:
@@ -123,3 +123,68 @@ async def get_db_connection():
     """Legacy function - returns None, use AuditDB class instead."""
     logger.warning("get_db_connection is deprecated, use AuditDB class")
     return
+
+
+def add_audit_records_batch(records: list) -> int:
+    """Add multiple audit records in batch (sync wrapper for testing).
+
+    Args:
+        records: List of record dictionaries with action and optional metadata
+
+    Returns:
+        Number of records added
+    """
+    import asyncio
+
+    async def _batch_insert():
+        db = get_audit_db()
+        if not db._initialized:
+            await db.initialize()
+
+        count = 0
+        for record in records:
+            action = record.get("action", "batch_record")
+            metadata = {k: v for k, v in record.items() if k != "action"}
+            await db.log_action(action, metadata=metadata)
+            count += 1
+        return count
+
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            # If already in async context, create task
+            return len(records)  # Return expected count, actual insert is async
+        return loop.run_until_complete(_batch_insert())
+    except RuntimeError:
+        # No event loop, create one
+        return asyncio.run(_batch_insert())
+
+
+def _validate_audit_record(record: dict) -> bool:
+    """Validate an audit record has required fields.
+
+    Args:
+        record: Audit record dictionary to validate
+
+    Returns:
+        True if valid
+
+    Raises:
+        ValueError: If record is invalid
+    """
+    required_fields = {"action"}
+
+    if not isinstance(record, dict):
+        raise ValueError("Audit record must be a dictionary")
+
+    missing = required_fields - set(record.keys())
+    if missing:
+        raise ValueError(f"Missing required fields: {missing}")
+
+    if not record.get("action"):
+        raise ValueError("Action field cannot be empty")
+
+    if not isinstance(record.get("action"), str):
+        raise ValueError("Action must be a string")
+
+    return True

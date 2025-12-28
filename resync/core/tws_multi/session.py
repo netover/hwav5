@@ -8,7 +8,7 @@ Each operator can have multiple sessions open to different instances.
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -68,7 +68,7 @@ class TWSSession:
 
     def record_activity(self, action: str):
         """Record user activity."""
-        self.last_activity = datetime.utcnow()
+        self.last_activity = datetime.now(timezone.utc)
         self.actions_count += 1
         self.last_action = action
 
@@ -82,7 +82,7 @@ class TWSSession:
     @property
     def is_active(self) -> bool:
         """Check if session is still active (activity in last 30 minutes)."""
-        return (datetime.utcnow() - self.last_activity).total_seconds() < 1800
+        return (datetime.now(timezone.utc) - self.last_activity).total_seconds() < 1800
 
 
 class SessionManager:

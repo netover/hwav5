@@ -11,7 +11,7 @@ Central manager for all TWS instances, providing:
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -137,7 +137,7 @@ class TWSInstanceManager:
                 inst.config.to_dict()
                 for inst in sorted(self._instances.values(), key=lambda x: x.config.sort_order)
             ],
-            "saved_at": datetime.utcnow().isoformat(),
+            "saved_at": datetime.now(timezone.utc).isoformat(),
         }
 
         with open(self.config_path, "w") as f:
@@ -189,7 +189,7 @@ class TWSInstanceManager:
             if hasattr(config, key):
                 setattr(config, key, value)
 
-        config.updated_at = datetime.utcnow()
+        config.updated_at = datetime.now(timezone.utc)
         self._save_instances()
 
         logger.info(f"Updated TWS instance: {config.name}")
@@ -245,7 +245,7 @@ class TWSInstanceManager:
 
             if response.status_code == 200:
                 instance.status = TWSInstanceStatus.CONNECTED
-                instance.last_connected = datetime.utcnow()
+                instance.last_connected = datetime.now(timezone.utc)
                 instance.error_count = 0
                 instance.last_error = None
                 self._clients[instance_id] = client
@@ -282,7 +282,7 @@ class TWSInstanceManager:
             return {"success": False, "error": "Instance not found"}
 
         config = instance.config
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         try:
             async with httpx.AsyncClient(
@@ -291,7 +291,7 @@ class TWSInstanceManager:
             ) as client:
                 response = await client.get(f"{instance.connection_url}/twsd/health")
 
-                latency = (datetime.utcnow() - start_time).total_seconds() * 1000
+                latency = (datetime.now(timezone.utc) - start_time).total_seconds() * 1000
 
                 return {
                     "success": response.status_code == 200,

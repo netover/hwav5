@@ -28,8 +28,8 @@ from typing import Any, Protocol
 
 from .reranker_interface import (
     IReranker,
-    RerankGatingPolicy,
     RerankGatingConfig,
+    RerankGatingPolicy,
     create_reranker,
 )
 
@@ -368,7 +368,7 @@ class QueryClassificationResult:
 class QueryMetrics:
     """
     Metrics for query performance by type.
-    
+
     v5.2.3.24: Tracks latency, cache hits, and retrieval quality.
     """
 
@@ -429,14 +429,14 @@ class QueryMetrics:
 class QueryClassificationCache:
     """
     LRU Cache for query classifications.
-    
+
     v5.2.3.24: Prevents redundant pattern matching for repeated queries.
     """
 
     def __init__(self, max_size: int = 1000, ttl_seconds: int = 3600):
         """
         Initialize cache.
-        
+
         Args:
             max_size: Maximum number of cached entries
             ttl_seconds: Time-to-live for cache entries
@@ -448,7 +448,7 @@ class QueryClassificationCache:
     def _make_key(self, query: str) -> str:
         """Create cache key from query."""
         normalized = " ".join(query.lower().split())[:200]
-        return hashlib.md5(normalized.encode()).hexdigest()
+        return hashlib.md5(normalized.encode(), usedforsecurity=False).hexdigest()
 
     def get(self, query: str) -> QueryClassificationResult | None:
         """Get classification from cache if valid."""
@@ -458,7 +458,7 @@ class QueryClassificationCache:
             return None
 
         result, timestamp = self._cache[key]
-        
+
         # Check TTL
         if time.time() - timestamp > self._ttl_seconds:
             del self._cache[key]
@@ -466,7 +466,7 @@ class QueryClassificationCache:
 
         # Move to end (LRU)
         self._cache.move_to_end(key)
-        
+
         # Return with cached flag
         return QueryClassificationResult(
             query_type=result.query_type,
@@ -559,7 +559,7 @@ class HybridRetrieverConfig:
     rerank_max_candidates: int = 10           # Max docs to rerank
 
     @classmethod
-    def from_settings(cls) -> "HybridRetrieverConfig":
+    def from_settings(cls) -> HybridRetrieverConfig:
         """Create config from application settings."""
         try:
             from resync.settings import settings
@@ -688,7 +688,7 @@ class HybridRetriever:
 
         # v5.9.9: Use IReranker interface instead of direct cross-encoder
         self._reranker: IReranker = create_reranker(enabled=self.config.enable_reranking)
-        
+
         # v5.9.9: Gating policy for CPU optimization
         gating_config = RerankGatingConfig(
             enabled=self.config.rerank_gating_enabled,
@@ -717,9 +717,9 @@ class HybridRetriever:
     def _classify_query(self, query: str) -> QueryClassificationResult:
         """
         Classify query and determine weights with caching.
-        
+
         v5.2.3.24: Uses cache for repeated queries, tracks metrics.
-        
+
         Returns:
             QueryClassificationResult with type and weights.
         """
@@ -789,7 +789,7 @@ class HybridRetriever:
     def get_metrics(self) -> dict[str, Any]:
         """
         Get performance metrics.
-        
+
         v5.2.3.24: Returns query type distribution, latency, cache stats.
         """
         stats = {}
@@ -1138,18 +1138,18 @@ class HybridRetriever:
                 doc.get("rrf_score", 0) or doc.get("score", 0) or doc.get("vector_score", 0)
                 for doc in results
             ]
-            
+
             # Check if reranking should be activated
             should_rerank, reason = self._gating_policy.should_rerank(scores)
-            
+
             if should_rerank:
                 # Limit candidates to max_candidates for CPU efficiency
                 pool = results[:self._gating_policy.config.max_candidates]
                 final_k = min(top_k, self.config.rerank_top_k)
-                
+
                 # Use async reranker interface
                 results = await self._reranker.rerank(query, pool, top_k=final_k)
-                
+
                 # If rerank returned fewer than expected, append remaining
                 if len(results) < top_k:
                     remaining = [
@@ -1157,7 +1157,7 @@ class HybridRetriever:
                         if doc not in results
                     ]
                     results.extend(remaining[:top_k - len(results)])
-                
+
                 logger.debug(f"Gated rerank activated: reason={reason}, candidates={len(pool)}")
             else:
                 # Skip rerank, just truncate
@@ -1209,18 +1209,18 @@ class HybridRetriever:
     def get_gating_stats(self) -> dict[str, Any]:
         """
         Get rerank gating statistics.
-        
+
         v5.9.9: Returns gating policy stats for monitoring.
-        
+
         Returns:
             Dict with gating statistics including activation rate and reasons.
         """
         return self._gating_policy.get_stats()
-    
+
     def get_reranker_info(self) -> dict[str, Any]:
         """
         Get reranker information.
-        
+
         v5.9.9: Returns reranker status and configuration.
         """
         return self._reranker.get_info()

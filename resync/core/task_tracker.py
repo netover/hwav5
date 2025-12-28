@@ -55,14 +55,14 @@ Tasks get:
 import asyncio
 import functools
 import logging
-from typing import Coroutine, Set, TypeVar, Callable, Any
-from weakref import WeakSet
+from collections.abc import Callable, Coroutine
+from typing import Any, TypeVar
 
 logger = logging.getLogger(__name__)
 
 # Global set of background tasks
 # Using WeakSet to allow garbage collection of completed tasks
-_background_tasks: Set[asyncio.Task] = set()
+_background_tasks: set[asyncio.Task] = set()
 
 # Lock for thread-safe task management
 _tasks_lock = asyncio.Lock()
@@ -114,7 +114,7 @@ async def create_tracked_task(
         task.add_done_callback(remove_task)
 
     logger.debug(
-        f"Created tracked task",
+        "Created tracked task",
         extra={
             "task_name": name or task.get_name(),
             "total_tasks": len(_background_tasks),
@@ -308,8 +308,8 @@ if __name__ == "__main__":
                 raise
 
         # Start tasks
-        task1 = await long_task()
-        task2 = await long_task()
+        await long_task()
+        await long_task()
 
         # Let them run
         await asyncio.sleep(3)

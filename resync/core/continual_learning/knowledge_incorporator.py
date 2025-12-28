@@ -18,8 +18,6 @@ Author: Resync Team
 Version: 5.2.3.20
 """
 
-import hashlib
-import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -31,7 +29,7 @@ logger = get_logger(__name__)
 class KnowledgeIncorporator:
     """
     Incorpora feedback humano ao knowledge base.
-    
+
     Transforma feedback aprovado por especialistas em documentos
     de conhecimento que são indexados no vector store com
     máxima prioridade de retrieval.
@@ -46,7 +44,7 @@ class KnowledgeIncorporator:
     ):
         """
         Initialize KnowledgeIncorporator.
-        
+
         Args:
             ingest_service: IngestService instance (optional, will create if needed)
             embedder: Embedder instance (optional, will create if needed)
@@ -65,7 +63,6 @@ class KnowledgeIncorporator:
             return
 
         if self._ingest_service is None:
-            from resync.knowledge.config import CFG
             from resync.knowledge.ingestion.embedding_service import (
                 create_embedding_service,
             )
@@ -92,14 +89,14 @@ class KnowledgeIncorporator:
     ) -> str:
         """
         Transforma feedback aprovado em documento de conhecimento.
-        
+
         Args:
             feedback_id: ID do feedback no banco
             original_question: Pergunta original do usuário
             user_correction: Resposta correta (do especialista)
             metadata: Metadados adicionais
             reviewer_id: ID do revisor que aprovou
-        
+
         Returns:
             doc_id: ID do documento criado no vector store
         """
@@ -162,16 +159,16 @@ class KnowledgeIncorporator:
     ) -> str:
         """
         Formata o documento Golden Record para máxima efetividade no retrieval.
-        
+
         O formato é otimizado para:
         1. Matching semântico com a pergunta original
         2. Contexto claro da resposta
         3. Metadados de verificação inline
         """
         timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-        
+
         # Formato estruturado para retrieval
-        content = f"""# Pergunta Verificada
+        return f"""# Pergunta Verificada
 
 **Pergunta:** {original_question}
 
@@ -190,7 +187,6 @@ class KnowledgeIncorporator:
 **Palavras-chave relacionadas:**
 {self._extract_keywords(original_question, user_correction)}
 """
-        return content
 
     def _extract_keywords(
         self,
@@ -199,7 +195,7 @@ class KnowledgeIncorporator:
     ) -> str:
         """
         Extrai palavras-chave relevantes para melhorar o retrieval.
-        
+
         Foca em termos técnicos do TWS/HWA.
         """
         import re
@@ -225,7 +221,7 @@ class KnowledgeIncorporator:
 
         # Remover duplicatas e formatar
         unique_keywords = list(set(keywords))[:10]
-        
+
         if unique_keywords:
             return ", ".join(unique_keywords)
         return "TWS, IBM Workload Scheduler, automação"
@@ -236,10 +232,10 @@ class KnowledgeIncorporator:
     ) -> dict[str, Any]:
         """
         Incorpora múltiplos feedbacks em batch.
-        
+
         Args:
             feedbacks: Lista de dicts com feedback_id, original_question, user_correction
-        
+
         Returns:
             Dict com estatísticas de incorporação
         """
@@ -286,10 +282,10 @@ class KnowledgeIncorporator:
     async def remove_incorporated(self, feedback_id: int) -> bool:
         """
         Remove um documento incorporado (rollback).
-        
+
         Args:
             feedback_id: ID do feedback cujo documento deve ser removido
-        
+
         Returns:
             True se removido com sucesso
         """
@@ -299,7 +295,7 @@ class KnowledgeIncorporator:
 
         try:
             from resync.knowledge.config import CFG
-            
+
             await self._store.delete_by_doc_id(doc_id, collection=CFG.collection_write)
             logger.info("incorporated_document_removed", doc_id=doc_id)
             return True

@@ -8,7 +8,7 @@ import statistics
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 from resync.core.interfaces import IAgentManager, ITWSClient
@@ -118,7 +118,7 @@ class PerformanceBenchmark:
             p95_time=p95_time,
             p99_time=p99_time,
             errors=errors,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
 
         self.results.append(result)
@@ -161,7 +161,7 @@ class PerformanceBenchmark:
         Returns:
             List of benchmark results from the specified time period
         """
-        cutoff_time = datetime.utcnow() - timedelta(days=days)
+        cutoff_time = datetime.now(timezone.utc) - timedelta(days=days)
         return [
             result
             for result in self.results

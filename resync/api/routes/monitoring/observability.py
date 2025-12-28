@@ -17,7 +17,7 @@ Endpoints:
     GET  /api/v1/admin/observability/evidently/reports - List drift reports
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -281,7 +281,7 @@ async def run_drift_check():
 
     if "error" in result:
         return DriftCheckResponse(
-            timestamp=datetime.utcnow().isoformat(),
+            timestamp=datetime.now(timezone.utc).isoformat(),
             drift_detected=False,
             drift_columns=[],
             reference_size=0,
@@ -290,7 +290,7 @@ async def run_drift_check():
         )
 
     return DriftCheckResponse(
-        timestamp=result.get("timestamp", datetime.utcnow().isoformat()),
+        timestamp=result.get("timestamp", datetime.now(timezone.utc).isoformat()),
         drift_detected=result.get("drift_detected", False),
         drift_columns=result.get("drift_columns", []),
         reference_size=result.get("reference_size", 0),

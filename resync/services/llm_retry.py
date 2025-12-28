@@ -22,7 +22,8 @@ Baseado em:
 import asyncio
 import time
 from collections import defaultdict
-from typing import Any, Callable, Optional, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 import structlog
 from tenacity import (
@@ -40,12 +41,12 @@ T = TypeVar("T")
 class LLMCircuitBreaker:
     """
     Circuit breaker para LLM providers.
-    
+
     Estados:
     - CLOSED: Normal, todas requests passam
     - OPEN: Provider instável, requests rejeitadas
     - HALF_OPEN: Testando recovery, permite requests limitadas
-    
+
     Transições:
     - CLOSED → OPEN: Após N falhas consecutivas
     - OPEN → HALF_OPEN: Após timeout de recovery
@@ -191,8 +192,8 @@ circuit_breaker = LLMCircuitBreaker()
 
 async def call_llm_with_retry_and_fallback(
     primary_provider: Callable,
-    fallback_provider: Optional[Callable] = None,
-    provider_names: Optional[tuple[str, str]] = None,
+    fallback_provider: Callable | None = None,
+    provider_names: tuple[str, str] | None = None,
     max_retries: int = 3,
     timeout: int = 60,
     **kwargs,

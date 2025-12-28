@@ -20,7 +20,7 @@ Usage:
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from resync.core.continual_learning.active_learning import (
@@ -275,7 +275,7 @@ class ContinualLearningOrchestrator:
         This is the main entry point for integrating continual learning
         into the response pipeline.
         """
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         # Step 1: Enrich query (already done by caller, but we can re-extract entities)
         enricher = self._get_context_enricher()
@@ -292,7 +292,7 @@ class ContinualLearningOrchestrator:
         )
 
         # Calculate processing time
-        processing_time = (datetime.utcnow() - start_time).total_seconds() * 1000
+        processing_time = (datetime.now(timezone.utc) - start_time).total_seconds() * 1000
 
         result = ContinualLearningResult(
             original_query=query,

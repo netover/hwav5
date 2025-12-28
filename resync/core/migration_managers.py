@@ -12,7 +12,6 @@ from typing import Any
 
 from resync.core.cache import AsyncTTLCache, ImprovedAsyncCache
 from resync.core.metrics_compat import Counter, Histogram
-from resync.services.tws_client_factory import TWSClientFactory
 from resync.services.tws_service import OptimizedTWSClient
 
 # Rate limiter imports - commented out as classes may not exist yet
@@ -245,8 +244,8 @@ class TWSMigrationManager:
     """
     Gerenciador de migração para cliente TWS.
 
-    Permite transição gradual entre implementação direta
-    e TWSClientFactory.
+    Permite transição gradual entre diferentes configurações
+    de cliente TWS (legado vs novo).
     """
 
     def __init__(self):
@@ -270,8 +269,14 @@ class TWSMigrationManager:
                 engine_owner=getattr(settings, "TWS_ENGINE_OWNER", ""),
             )
 
-            # Cliente novo via factory
-            self.new_client = TWSClientFactory.create_from_settings(settings)
+            # Cliente novo (mesma implementação, pode ser configurado diferentemente)
+            self.new_client = OptimizedTWSClient(
+                base_url=base_url,
+                username=settings.TWS_USER,
+                password=settings.TWS_PASSWORD,
+                engine_name=getattr(settings, "TWS_ENGINE_NAME", ""),
+                engine_owner=getattr(settings, "TWS_ENGINE_OWNER", ""),
+            )
 
             logger.info("TWSMigrationManager initialized successfully")
 

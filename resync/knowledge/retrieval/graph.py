@@ -113,7 +113,6 @@ class KnowledgeGraphWrapper:
 
     async def initialize(self):
         """Initialize (no-op in v5.9.3)."""
-        pass
 
     async def reload(self):
         """Reload graph (clears cache)."""

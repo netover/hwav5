@@ -15,9 +15,9 @@ Version: 5.9.2
 """
 
 import hashlib
-from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Any, Optional
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any
 
 import structlog
 
@@ -259,7 +259,7 @@ class EntityResolver:
             "folder": folder,
             "job_stream": job_stream,
             "properties": properties or {},
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
         }
 
         logger.info(
@@ -340,7 +340,7 @@ class EntityResolver:
         if len(a) != len(b):
             return 0.0
 
-        dot_product = sum(x * y for x, y in zip(a, b))
+        dot_product = sum(x * y for x, y in zip(a, b, strict=False))
         norm_a = sum(x * x for x in a) ** 0.5
         norm_b = sum(x * x for x in b) ** 0.5
 
@@ -464,7 +464,7 @@ class EntityResolver:
     ):
         """Log an entity merge for audit trail."""
         log_entry = EntityMergeLog(
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             entity_type=entity_type,
             source_representation=source,
             target_id=target_id,
@@ -628,7 +628,7 @@ class ErrorCodeResolver(EntityResolver):
         code = code.upper().strip()
 
         # Handle "RC=12" format
-        if code.startswith("RC=") or code.startswith("RC "):
+        if code.startswith(("RC=", "RC ")):
             code = f"RC{code[2:].strip()}"
 
         # Handle "rc 12" format

@@ -14,7 +14,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from resync.core.orchestrator import ServiceOrchestrator
-from resync.core.fastapi_di import get_knowledge_graph, get_llm_service
+from resync.knowledge.retrieval.graph import get_knowledge_graph
+from resync.services.llm_service import get_llm_service
 from resync.services.tws_service import OptimizedTWSClient
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ async def get_tws_client() -> OptimizedTWSClient:
     from resync.settings import settings
 
     # Criar cliente TWS
-    client = OptimizedTWSClient(
+    return OptimizedTWSClient(
         base_url=settings.tws_base_url,
         username=settings.tws_username,
         password=settings.tws_password.get_secret_value(),
@@ -41,7 +42,6 @@ async def get_tws_client() -> OptimizedTWSClient:
         engine_owner=settings.tws_engine_owner,
     )
 
-    return client
 
 
 async def get_orchestrator(

@@ -10,7 +10,7 @@ Provides endpoints for:
 - Compliance reports
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -116,7 +116,7 @@ async def health_check(
     return HealthCheckResponse(
         healthy=result["healthy"],
         modules=result["modules"],
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(timezone.utc),
     )
 
 
@@ -292,7 +292,7 @@ async def get_gdpr_status(
     return {
         "enabled": True,
         "status": "compliant",
-        "last_check": datetime.utcnow().isoformat(),
+        "last_check": datetime.now(timezone.utc).isoformat(),
     }
 
 

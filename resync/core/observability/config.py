@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 from resync.core.structured_logger import get_logger
@@ -233,22 +233,22 @@ class EvidentlyMonitor:
 
     def add_reference_data(self, data: dict[str, Any]) -> None:
         """Add data point to reference dataset."""
-        data["_timestamp"] = datetime.utcnow().isoformat()
+        data["_timestamp"] = datetime.now(timezone.utc).isoformat()
         self._reference_data.append(data)
 
         # Trim old data
-        cutoff = datetime.utcnow() - timedelta(days=self.config.reference_window_days)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=self.config.reference_window_days)
         self._reference_data = [
             d for d in self._reference_data if datetime.fromisoformat(d["_timestamp"]) > cutoff
         ]
 
     def add_current_data(self, data: dict[str, Any]) -> None:
         """Add data point to current dataset."""
-        data["_timestamp"] = datetime.utcnow().isoformat()
+        data["_timestamp"] = datetime.now(timezone.utc).isoformat()
         self._current_data.append(data)
 
         # Trim old data
-        cutoff = datetime.utcnow() - timedelta(hours=self.config.current_window_hours)
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=self.config.current_window_hours)
         self._current_data = [
             d for d in self._current_data if datetime.fromisoformat(d["_timestamp"]) > cutoff
         ]
@@ -340,7 +340,7 @@ class EvidentlyMonitor:
                             drift_columns.append(col_data.get("column_name"))
 
             report_data = {
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "drift_detected": drift_detected,
                 "drift_columns": drift_columns,
                 "reference_size": len(ref_df),
@@ -350,7 +350,7 @@ class EvidentlyMonitor:
 
             # Save report
             self._save_report(report_data)
-            self._last_check = datetime.utcnow()
+            self._last_check = datetime.now(timezone.utc)
 
             # Log alert if drift detected
             if drift_detected:
@@ -372,7 +372,7 @@ class EvidentlyMonitor:
         try:
             import json
 
-            timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
             filename = f"drift_report_{timestamp}.json"
             filepath = os.path.join(self.config.reports_dir, filename)
 
@@ -395,7 +395,7 @@ class EvidentlyMonitor:
 
     def _cleanup_old_reports(self) -> None:
         """Remove reports older than retention period."""
-        cutoff = datetime.utcnow() - timedelta(days=self.config.report_retention_days)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=self.config.report_retention_days)
 
         import os
 

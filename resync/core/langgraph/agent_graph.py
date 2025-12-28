@@ -615,7 +615,7 @@ async def synthesizer_node(state: AgentState) -> AgentState:
 def _is_json_response(response: str) -> bool:
     """Check if response looks like raw JSON."""
     response = response.strip()
-    return response.startswith("{") or response.startswith("[")
+    return response.startswith(("{", "["))
 
 
 def _build_metadata(state: AgentState) -> dict[str, Any]:
@@ -795,13 +795,12 @@ Dados:
 Resposta formatada:"""
 
     try:
-        response = await call_llm(
+        return await call_llm(
             prompt=prompt,
             model=settings.llm_model or "gpt-4o",
             max_tokens=1000,
             temperature=0.5,
         )
-        return response
     except Exception as e:
         logger.error("llm_synthesis_failed", error=str(e))
         return f"Dados recebidos: {json.dumps(raw_data, indent=2, ensure_ascii=False)}"
@@ -1129,7 +1128,7 @@ async def create_tws_agent_graph(
     New in v5.9.1:
     - ClarificationNode: Asks for missing info instead of guessing
     - SynthesizerNode: Transforms JSON into friendly Markdown
-    
+
     New in v5.2.3.27:
     - HallucinationCheckNode: Validates responses are grounded in facts
     """
@@ -1227,7 +1226,7 @@ async def create_tws_agent_graph(
 def _should_regenerate_for_hallucination(state: AgentState) -> str:
     """
     Determine if we should regenerate due to hallucination.
-    
+
     Returns:
         - "regenerate" if hallucination detected and retries remaining
         - "output" if grounded or max retries reached
@@ -1331,8 +1330,7 @@ class FallbackGraph:
 
             # Check if clarification is needed (NEW v5.9.1)
             if full_state.get("needs_clarification", False):
-                full_state = await clarification_node(full_state)
-                return full_state  # Return early, wait for user response
+                return await clarification_node(full_state)
 
             # Handler based on intent
             intent = full_state.get("intent", Intent.GENERAL)

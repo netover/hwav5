@@ -154,27 +154,27 @@ Versão: v5.9.6
 """
 
 # Helpers para eager loading
-from sqlalchemy.orm import selectinload, joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 
 def with_job_statuses():
     """Helper para eager load job_statuses em TWSSnapshot."""
     from resync.core.database.models.stores import TWSSnapshot
-    
+
     return selectinload(TWSSnapshot.job_statuses)
 
 
 def with_snapshot():
     """Helper para eager load snapshot em TWSJobStatus."""
     from resync.core.database.models.stores import TWSJobStatus
-    
+
     return joinedload(TWSJobStatus.snapshot)
 
 
 def with_full_snapshot_data():
     """Helper para eager load snapshot completo com todos relacionamentos."""
     from resync.core.database.models.stores import TWSSnapshot
-    
+
     return selectinload(TWSSnapshot.job_statuses)
 
 

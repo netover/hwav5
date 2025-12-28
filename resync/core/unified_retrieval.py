@@ -165,7 +165,7 @@ class UnifiedRetrievalService:
     async def _get_hybrid_retriever(self) -> "HybridRetriever | None":
         """
         Get HybridRetriever instance for BM25 keyword search (lazy load).
-        
+
         v5.2.3.25: Added to support BM25 keyword search mode.
         The HybridRetriever contains a full BM25 implementation optimized
         for TWS job names and technical identifiers.
@@ -181,7 +181,7 @@ class UnifiedRetrievalService:
 
                 embedder = EmbeddingService()
                 store = PgVectorStore()
-                
+
                 # Configure for BM25-heavy retrieval
                 config = HybridRetrieverConfig(
                     vector_weight=self.config.vector_weight,
@@ -189,7 +189,7 @@ class UnifiedRetrievalService:
                     enable_reranking=self.config.enable_reranking,
                     rerank_threshold=self.config.rerank_threshold,
                 )
-                
+
                 self._hybrid_retriever = HybridRetriever(embedder, store, config)
                 logger.info("hybrid_retriever_loaded_for_bm25")
             except ImportError as e:
@@ -347,40 +347,40 @@ class UnifiedRetrievalService:
     ) -> RetrievalResult:
         """
         Execute BM25 keyword search.
-        
+
         v5.2.3.25: Now uses HybridRetriever's BM25Index for proper keyword search.
         Optimized for TWS job names, error codes (RC, ABEND), and technical identifiers.
-        
+
         The BM25 implementation includes:
         - Field boosting for job_name (4x), error_code (3.5x), workstation (3x)
         - TWS-specific tokenization (preserves AWSBH001, EQQQ codes)
         - RC code normalization (RC=8 → rc_8, rc8)
-        
+
         Args:
             query: Search query (e.g., "AWSBH001", "RC=8", "job failed")
             top_k: Number of results to return
             filters: Optional metadata filters (passed to hybrid retriever)
-            
+
         Returns:
             RetrievalResult with BM25-ranked documents
         """
         hybrid_retriever = await self._get_hybrid_retriever()
-        
+
         if hybrid_retriever is None:
             logger.warning("bm25_unavailable_falling_back_to_vector")
             return await self._vector_retrieve(query, top_k, filters)
-        
+
         try:
             # Ensure BM25 index is built
             await hybrid_retriever._ensure_bm25_index()
-            
+
             if not hybrid_retriever.bm25_index or not hybrid_retriever.bm25_index.documents:
                 logger.warning("bm25_index_empty_falling_back_to_vector")
                 return await self._vector_retrieve(query, top_k, filters)
-            
+
             # Execute BM25 search directly
             bm25_results = hybrid_retriever.bm25_index.search(query, top_k=top_k * 2)
-            
+
             # Convert to document format with scores
             documents = []
             for doc_idx, score in bm25_results[:top_k]:
@@ -388,14 +388,14 @@ class UnifiedRetrievalService:
                 doc["bm25_score"] = score
                 doc["retrieval_mode"] = "keyword"
                 documents.append(doc)
-            
+
             logger.debug(
                 "bm25_search_completed",
                 query=query[:50],
                 results=len(documents),
                 index_size=len(hybrid_retriever.bm25_index.documents),
             )
-            
+
             return RetrievalResult(
                 documents=documents,
                 metadata={
@@ -406,7 +406,7 @@ class UnifiedRetrievalService:
                     "top_score": documents[0]["bm25_score"] if documents else 0.0,
                 },
             )
-            
+
         except Exception as e:
             logger.error(f"bm25_search_failed: {e}", exc_info=True)
             # Fallback to vector search on any error
@@ -450,7 +450,7 @@ class UnifiedRetrievalService:
         if self._hybrid_retriever and self._hybrid_retriever.bm25_index:
             bm25_status["index_built"] = True
             bm25_status["document_count"] = len(self._hybrid_retriever.bm25_index.documents)
-        
+
         return {
             "mode": self.config.mode.value,
             "vector_top_k": self.config.vector_top_k,

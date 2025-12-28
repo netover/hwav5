@@ -7,7 +7,7 @@ rate limit exceeded responses.
 """
 
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 
 import structlog
 from fastapi import Request, Response
@@ -109,7 +109,7 @@ def create_rate_limit_exceeded_response(
     if retry_after is None:
         retry_after = exc.retry_after or 60  # Default to 60 seconds
 
-    reset_time = datetime.utcnow() + timedelta(seconds=retry_after)
+    reset_time = datetime.now(timezone.utc) + timedelta(seconds=retry_after)
 
     import json
 

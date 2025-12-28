@@ -187,9 +187,69 @@ class ProactiveMonitoringManager:
             except Exception as e:
                 logger.error("failed_to_save_event", error=str(e))
 
-        # Se for um ABEND, tenta encontrar solução
+        # Se for um ABEND, notifica Teams e tenta encontrar solução
         if hasattr(event, "event_type") and event.event_type.value == "job_abend":
+            # Notificação proativa no Teams
+            await self._notify_teams_abend(event)
+            # Busca solução
             await self._suggest_solution(event)
+
+    async def _notify_teams_abend(self, event: Any) -> None:
+        """Envia notificação proativa para Teams quando detecta ABEND."""
+        try:
+            from resync.core.database.session import SessionLocal
+            from resync.core.teams_notifier import TeamsNotificationManager
+
+            # Extrai dados do evento
+            job_data = event.details.get("job", {})
+            job_name = job_data.get("job_name", event.source)
+            job_status = job_data.get("status", "ABEND")
+            workstation = job_data.get("workstation", "")
+            return_code = job_data.get("return_code")
+            error_message = job_data.get("error_message") or event.message
+
+            # Cria sessão do banco
+            db = SessionLocal()
+            try:
+                manager = TeamsNotificationManager(db)
+
+                # Verifica se notificações estão habilitadas
+                if not manager.is_enabled():
+                    logger.debug("teams_notifications_disabled_skipping")
+                    return
+
+                # Envia notificação
+                success = await manager.send_job_notification(
+                    job_name=job_name,
+                    job_status=job_status,
+                    instance_name=workstation,
+                    return_code=return_code,
+                    error_message=error_message,
+                    timestamp=event.timestamp.isoformat() if hasattr(event, "timestamp") else None
+                )
+
+                if success:
+                    logger.info(
+                        "teams_abend_notification_sent",
+                        job=job_name,
+                        status=job_status
+                    )
+                else:
+                    logger.warning(
+                        "teams_abend_notification_skipped",
+                        job=job_name,
+                        reason="notification_filter_or_no_channel"
+                    )
+
+            finally:
+                db.close()
+
+        except Exception as e:
+            logger.error(
+                "teams_abend_notification_error",
+                error=str(e),
+                job=getattr(event, "source", "unknown")
+            )
 
     async def _suggest_solution(self, event: Any) -> None:
         """Busca e sugere solução para um problema."""

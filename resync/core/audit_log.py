@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "AuditLog",
     "get_audit_log",
+    "get_audit_log_manager",
     "log_audit_action",
     "AuditEntry",
 ]
@@ -65,3 +66,7 @@ def get_audit_log() -> AuditLog:
     if _instance is None:
         _instance = AuditLog()
     return _instance
+
+
+# Alias for backward compatibility
+get_audit_log_manager = get_audit_log

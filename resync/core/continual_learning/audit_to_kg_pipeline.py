@@ -13,7 +13,7 @@ Quando o IA Auditor identifica erros, este pipeline:
 import hashlib
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -378,7 +378,7 @@ class AuditToKGPipeline:
                         "source_query": triplet.source_query,
                         "source_memory_id": triplet.source_memory_id,
                         "is_error_knowledge": True,
-                        "created_at": datetime.utcnow().isoformat(),
+                        "created_at": datetime.now(timezone.utc).isoformat(),
                     },
                 )
 

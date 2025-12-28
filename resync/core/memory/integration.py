@@ -31,13 +31,10 @@ import logging
 from typing import Any
 
 from resync.core.memory.conversation_memory import (
-    ConversationContext,
     get_conversation_memory,
 )
 from resync.core.memory.long_term_memory import (
-    LongTermMemoryManager,
     get_long_term_memory,
-    RetrievalMode,
 )
 
 logger = logging.getLogger(__name__)
@@ -129,8 +126,7 @@ async def assemble_full_prompt(
 
     if memory_context:
         return f"{base_system_prompt}\n\n{memory_context}\n\nUSER: {query}"
-    else:
-        return f"{base_system_prompt}\n\nUSER: {query}"
+    return f"{base_system_prompt}\n\nUSER: {query}"
 
 
 # =============================================================================

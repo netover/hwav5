@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 def add_additional_security_headers(app: FastAPI) -> None:
     """
     Add security headers middleware to the application.
-    
+
     Implementa headers de segurança obrigatórios conforme OWASP:
     - HSTS (Strict-Transport-Security)
     - X-Frame-Options
@@ -31,7 +31,7 @@ def add_additional_security_headers(app: FastAPI) -> None:
     """
     from resync.api.middleware.security_headers import SecurityHeadersMiddleware
     from resync.settings import settings
-    
+
     # Configure enhanced security features
     configure_enhanced_security(app)
 
@@ -44,7 +44,7 @@ def add_additional_security_headers(app: FastAPI) -> None:
         hsts_include_subdomains=True,
         hsts_preload=False,  # Ative manualmente se registrar no HSTS preload list
     )
-    
+
     logger.info(
         "security_headers_configured",
         enforce_https=settings.is_production,

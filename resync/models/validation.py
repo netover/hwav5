@@ -5,7 +5,7 @@ Data validation models for the Resync application
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, field_serializer, field_validator
 
@@ -85,7 +85,7 @@ class SyncItem(BaseModel):
         Serialize datetime to ISO format.
         """
         if dt is None:
-            dt = datetime.utcnow()
+            dt = datetime.now(timezone.utc)
         return dt.isoformat()
 
 
@@ -231,7 +231,7 @@ class AuditRecord(BaseModel):
         Serialize timestamp to ISO format.
         """
         if dt is None:
-            dt = datetime.utcnow()
+            dt = datetime.now(timezone.utc)
         return dt.isoformat()
 
 

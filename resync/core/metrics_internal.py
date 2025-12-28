@@ -9,7 +9,7 @@ import logging
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from threading import Lock
 from typing import Any, Optional
@@ -77,25 +77,25 @@ class Metric:
 class Counter:
     """A counter that only increases."""
 
-    def __init__(self, name: str, description: str = "", labels: list[str] = None):
+    def __init__(self, name: str, description: str = "", labels: list[str] | None = None):
         self.name = name
         self.description = description
         self.label_names = labels or []
         self._values: dict[tuple, float] = defaultdict(float)
         self._lock = Lock()
 
-    def inc(self, amount: float = 1, labels: dict[str, str] = None):
+    def inc(self, amount: float = 1, labels: dict[str, str] | None = None):
         """Increment the counter."""
         label_key = tuple(sorted((labels or {}).items()))
         with self._lock:
             self._values[label_key] += amount
 
-    def get(self, labels: dict[str, str] = None) -> float:
+    def get(self, labels: dict[str, str] | None = None) -> float:
         """Get current value."""
         label_key = tuple(sorted((labels or {}).items()))
         return self._values.get(label_key, 0)
 
-    def labels(self, **kwargs) -> "Counter":
+    def labels(self, **kwargs) -> "_LabeledCounter":
         """Return counter with specific labels (for compatibility)."""
         return _LabeledCounter(self, kwargs)
 
@@ -114,20 +114,20 @@ class _LabeledCounter:
 class Gauge:
     """A gauge that can go up or down."""
 
-    def __init__(self, name: str, description: str = "", labels: list[str] = None):
+    def __init__(self, name: str, description: str = "", labels: list[str] | None = None):
         self.name = name
         self.description = description
         self.label_names = labels or []
         self._values: dict[tuple, float] = defaultdict(float)
         self._lock = Lock()
 
-    def set(self, value: float, labels: dict[str, str] = None):
+    def set(self, value: float, labels: dict[str, str] | None = None):
         """Set the gauge value."""
         label_key = tuple(sorted((labels or {}).items()))
         with self._lock:
             self._values[label_key] = value
 
-    def inc(self, amount: float = 1, labels: dict[str, str] = None):
+    def inc(self, amount: float = 1, labels: dict[str, str] | None = None):
         """Increment the gauge."""
         label_key = tuple(sorted((labels or {}).items()))
         with self._lock:
@@ -272,7 +272,7 @@ class MetricsRegistry:
     def export_json(self) -> dict[str, Any]:
         """Export all metrics to JSON format."""
         result = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "metrics": {},
         }
 

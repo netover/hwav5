@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 # Base class for all SQLAlchemy models
 class Base(DeclarativeBase):
     """Base class for all database models."""
-    pass
 
 
 # Global engine and session factory
@@ -119,26 +118,26 @@ def is_engine_available() -> bool:
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """
     Get a database session.
-    
+
     v5.9.4: Protegido contra uso durante shutdown.
 
     Usage:
         async with get_session() as session:
             result = await session.execute(query)
-    
+
     Raises:
         RuntimeError: Se engine está em processo de shutdown.
     """
     if _shutdown_event is not None:
         raise RuntimeError("Database engine is shutting down. Cannot create new sessions.")
-    
+
     if _engine is None:
         # Lazy initialization
         get_engine()
-    
+
     factory = get_session_factory()
     await _increment_sessions()
-    
+
     try:
         async with factory() as session:
             try:
@@ -163,9 +162,9 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
 async def close_engine(timeout: float = 30.0):
     """
     Close the database engine and all connections with graceful draining.
-    
+
     v5.9.4: Implementa graceful shutdown que espera requisições em andamento.
-    
+
     Args:
         timeout: Tempo máximo (segundos) para aguardar sessões ativas.
     """
@@ -183,18 +182,18 @@ async def close_engine(timeout: float = 30.0):
     while True:
         async with _active_sessions_lock:
             active = _active_sessions
-        
+
         if active == 0:
             logger.info("All database sessions completed")
             break
-        
+
         elapsed = asyncio.get_event_loop().time() - start_time
         if elapsed >= timeout:
             logger.warning(
                 f"Shutdown timeout reached with {active} active sessions. Forcing close."
             )
             break
-        
+
         logger.debug(f"Waiting for {active} active sessions to complete...")
         await asyncio.sleep(0.5)
 
@@ -217,7 +216,7 @@ def get_engine_status() -> dict:
         return {"status": "not_initialized"}
 
     status = "shutting_down" if _shutdown_event is not None else "running"
-    
+
     pool = _engine.pool
     return {
         "status": status,

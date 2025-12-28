@@ -10,7 +10,7 @@ Versão: 5.4.0
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from resync.knowledge.retrieval.tws_relations import (
@@ -150,7 +150,7 @@ class TWSGraphExpander:
         Returns:
             Estatísticas da expansão
         """
-        self._stats = ExpansionStats(started_at=datetime.utcnow())
+        self._stats = ExpansionStats(started_at=datetime.now(timezone.utc))
 
         try:
             # 1. Expandir jobs e dependências
@@ -184,7 +184,7 @@ class TWSGraphExpander:
             logger.error(f"Erro na expansão do grafo: {e}")
             self._stats.errors.append(str(e))
 
-        self._stats.completed_at = datetime.utcnow()
+        self._stats.completed_at = datetime.now(timezone.utc)
 
         logger.info(
             f"Expansão completa: {self._stats.nodes_created} nós, "
@@ -205,7 +205,7 @@ class TWSGraphExpander:
         Returns:
             Estatísticas da expansão
         """
-        self._stats = ExpansionStats(started_at=datetime.utcnow())
+        self._stats = ExpansionStats(started_at=datetime.now(timezone.utc))
 
         try:
             visited: set[str] = set()
@@ -216,7 +216,7 @@ class TWSGraphExpander:
             logger.error(f"Erro na expansão do job {job_name}: {e}")
             self._stats.errors.append(str(e))
 
-        self._stats.completed_at = datetime.utcnow()
+        self._stats.completed_at = datetime.now(timezone.utc)
         return self._stats
 
     async def _expand_jobs_and_dependencies(self):

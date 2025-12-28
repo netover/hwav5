@@ -14,8 +14,10 @@ Author: Resync Team
 Version: 5.9.0
 """
 
+from __future__ import annotations
+
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from resync.knowledge.config import CFG
 from resync.knowledge.interfaces import VectorStore
@@ -29,6 +31,9 @@ try:
 except ImportError:
     asyncpg = None
     ASYNCPG_AVAILABLE = False
+
+if TYPE_CHECKING:
+    import asyncpg
 
 
 class PgVectorStore(VectorStore):
@@ -63,10 +68,10 @@ class PgVectorStore(VectorStore):
 
         self._collection_default = collection or CFG.collection_write
         self._dim = dim
-        self._pool: asyncpg.Pool | None = None
+        self._pool: "asyncpg.Pool | None" = None
         self._initialized = False
 
-    async def _get_pool(self) -> asyncpg.Pool:
+    async def _get_pool(self) -> "asyncpg.Pool":
         """Get or create connection pool."""
         if self._pool is None:
             self._pool = await asyncpg.create_pool(
@@ -161,6 +166,10 @@ class PgVectorStore(VectorStore):
         """
         col = collection or CFG.collection_read
         pool = await self._get_pool()
+
+        # Validate top_k to prevent SQL injection
+        if not isinstance(top_k, int) or top_k < 1 or top_k > 1000:
+            raise ValueError(f"top_k must be an integer between 1 and 1000, got: {top_k}")
 
         # Convert vector to formats needed
         embedding_str = f"[{','.join(str(x) for x in vector)}]"
@@ -380,13 +389,13 @@ class PgVectorStore(VectorStore):
     ) -> list[dict[str, Any]]:
         """
         Retrieve all documents from the vector store.
-        
+
         Required by VectorStore interface for BM25 index building.
-        
+
         Args:
             collection: Collection name (optional, uses default)
             limit: Maximum number of documents to retrieve
-            
+
         Returns:
             List of documents with content and metadata
         """
@@ -396,7 +405,7 @@ class PgVectorStore(VectorStore):
         async with pool.acquire() as conn:
             rows = await conn.fetch(
                 """
-                SELECT 
+                SELECT
                     document_id,
                     chunk_index,
                     content,

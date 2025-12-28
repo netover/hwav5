@@ -29,6 +29,7 @@ except ImportError:
     psutil = None
 
 import logging
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/metrics-dashboard", tags=["Metrics Dashboard"])
@@ -221,7 +222,7 @@ async def get_dashboard_metrics(
     Retorna todas as métricas do dashboard.
 
     Endpoint principal para o dashboard de métricas em tempo real.
-    
+
     NOTA: Algumas métricas são estimativas/placeholders até instrumentação real ser implementada.
     """
     # v5.9.6: Graceful handling if psutil not available

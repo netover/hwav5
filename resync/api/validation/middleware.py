@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import structlog
@@ -357,7 +357,7 @@ class ValidationMiddleware:
             message="Request validation failed. Please check the provided data.",
             details=error_details,
             severity=ValidationSeverity.ERROR,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             path=request.url.path,
             method=request.method,
         )
@@ -379,7 +379,7 @@ class ValidationMiddleware:
                 logger.error(f"Custom error handler failed: {str(e)}", exc_info=True)
 
         # Return standard error response
-        return JSONResponse(status_code=422, content=error_response.dict())
+        return JSONResponse(status_code=422, content=error_response.model_dump())
 
     async def _handle_internal_error(self, request: Request, error: Exception) -> JSONResponse:
         """
@@ -399,12 +399,12 @@ class ValidationMiddleware:
             message="An internal error occurred during validation.",
             details=[{"message": str(error), "severity": ValidationSeverity.ERROR.value}],
             severity=ValidationSeverity.ERROR,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             path=request.url.path,
             method=request.method,
         )
 
-        return JSONResponse(status_code=500, content=error_response.dict())
+        return JSONResponse(status_code=500, content=error_response.model_dump())
 
 
 class ValidationConfig:

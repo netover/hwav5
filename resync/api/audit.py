@@ -6,7 +6,7 @@ It handles audit data retrieval with proper pagination, filtering, and access co
 """
 
 # resync/api/audit.py
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -78,7 +78,7 @@ def generate_audit_log(
     Returns:
         AuditRecordResponse with the audit information
     """
-    timestamp = datetime.utcnow().isoformat()
+    timestamp = datetime.now(timezone.utc).isoformat()
     audit_id = f"audit_{timestamp}_{user_id[:8]}_{action}"
 
     # Create the audit record

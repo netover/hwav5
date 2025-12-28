@@ -144,14 +144,14 @@ async def get_validated_settings(fail_fast: bool = True) -> "Settings":
 async def _check_tcp(host: str, port: int, timeout: float = 3.0) -> bool:
     """
     Verifica reachability TCP de forma 100% assíncrona com proper cleanup.
-    
+
     Usa asyncio.open_connection com timeout explícito e garantia de fechamento de recursos.
-    
+
     Args:
         host: Hostname or IP address
         port: Port number
         timeout: Timeout in seconds (default: 3.0)
-        
+
     Returns:
         True if connection successful, False otherwise
     """

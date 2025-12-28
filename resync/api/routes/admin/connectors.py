@@ -243,7 +243,7 @@ async def delete_connector(connector_id: str):
 @router.post("/connectors/{connector_id}/test", tags=["Admin Connectors"])
 async def test_connector(connector_id: str, test: ConnectorTest):
     """Test a connector connection."""
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     if connector_id not in _connectors:
         raise HTTPException(
@@ -252,7 +252,7 @@ async def test_connector(connector_id: str, test: ConnectorTest):
         )
 
     connector = _connectors[connector_id]
-    connector["last_check"] = datetime.utcnow().isoformat()
+    connector["last_check"] = datetime.now(timezone.utc).isoformat()
 
     # Simulate connection test based on type
     try:

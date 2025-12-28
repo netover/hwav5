@@ -66,6 +66,7 @@ from resync.core.continual_learning.feedback_retriever import (
     create_feedback_aware_retriever,
 )
 from resync.core.continual_learning.feedback_store import (
+    FeedbackRating,
     FeedbackStore,
     get_feedback_store,
 )
@@ -93,6 +94,7 @@ from resync.core.continual_learning.threshold_tuning import (
 
 __all__ = [
     # Feedback Store
+    "FeedbackRating",
     "FeedbackStore",
     "get_feedback_store",
     # Knowledge Incorporator (v5.2.3.20)

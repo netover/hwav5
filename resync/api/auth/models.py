@@ -5,7 +5,7 @@ User models for authentication.
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class UserRole(str, Enum):
@@ -53,8 +53,7 @@ class UserInDB(UserBase):
     last_login: datetime | None = None
     permissions: list[str] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class User(UserBase):
@@ -64,8 +63,7 @@ class User(UserBase):
     created_at: datetime
     permissions: list[str] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class Token(BaseModel):

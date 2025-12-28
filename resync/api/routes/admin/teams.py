@@ -14,13 +14,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from resync.api.routes.admin.main import verify_admin_credentials
 from resync.core.structured_logger import get_logger
 from resync.core.teams_integration import (
     TeamsNotification,
     get_teams_integration,
     send_teams_alert,
 )
-from resync.api.routes.admin.main import verify_admin_credentials
 
 logger = get_logger(__name__)
 

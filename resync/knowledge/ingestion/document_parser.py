@@ -25,10 +25,10 @@ import os
 import re
 from collections.abc import Generator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any
 from urllib.parse import urljoin, urlparse
 
 logger = logging.getLogger(__name__)
@@ -738,14 +738,14 @@ class DocumentationFetcher:
             "url": str(response.url),
             "status_code": response.status_code,
             "content_type": response.headers.get("content-type", ""),
-            "fetched_at": datetime.utcnow().isoformat(),
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
         }
 
         return content, metadata
 
     def _get_cache_path(self, url: str) -> Path:
         """Get cache file path for URL."""
-        url_hash = hashlib.md5(url.encode()).hexdigest()
+        url_hash = hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()
         return self.cache_dir / f"{url_hash}.html"
 
 

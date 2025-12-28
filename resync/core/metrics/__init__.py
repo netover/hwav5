@@ -27,6 +27,8 @@ Usage:
     data = await metrics.get_dashboard_data(hours=24)
 """
 
+# Re-export log_with_correlation for backward compatibility
+from resync.core.logger import log_with_correlation
 from resync.core.metrics.continual_learning_metrics import (
     ContinualLearningMetrics,
     MetricNames,
@@ -66,4 +68,6 @@ __all__ = [
     "MetricNames",
     "QueryMetrics",
     "get_cl_metrics",
+    # Logging
+    "log_with_correlation",
 ]

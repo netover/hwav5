@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 # Conservative set of doc types used across the ingestion pipeline.
 KNOWN_DOC_TYPES: set[str] = {
     "policy",

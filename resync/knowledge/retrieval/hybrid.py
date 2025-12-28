@@ -234,7 +234,7 @@ Respond with ONLY the category name (e.g., "DEPENDENCY_CHAIN"). No explanation."
 
         # Normalize: lowercase, collapse whitespace, limit length
         normalized = " ".join(query.lower().split())[:200]
-        return hashlib.md5(normalized.encode()).hexdigest()
+        return hashlib.md5(normalized.encode(), usedforsecurity=False).hexdigest()
 
     def _get_from_cache(self, key: str) -> QueryIntent | None:
         """Get from LRU cache and update access order."""
@@ -499,7 +499,7 @@ class HybridRAG:
         self._use_llm_router = use_llm_router
         self._classifier = QueryClassifier(llm_service=llm_service, use_llm_fallback=use_llm_router)
         self._kg = None  # Lazy load
-        
+
         # Opinion-Based Prompting for +30-50% context adherence improvement
         self._prompt_formatter = OpinionBasedPromptFormatter()
 
@@ -753,7 +753,7 @@ class HybridRAG:
     ) -> str:
         """
         Generate natural language response from results.
-        
+
         Uses Opinion-Based Prompting for +30-50% improvement in context adherence.
         Research shows reformulating questions as "what does X say" improves
         accuracy from 33% → 73% (120% improvement).
@@ -777,7 +777,7 @@ class HybridRAG:
             )
 
         context = "\n\n".join(context_parts)
-        
+
         # Use Opinion-Based Prompting for better context adherence
         # This technique forces LLM to prioritize provided context over training data
         formatted = self._prompt_formatter.format_rag_prompt(

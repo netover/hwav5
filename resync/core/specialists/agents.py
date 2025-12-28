@@ -50,11 +50,11 @@ logger = structlog.get_logger(__name__)
 def _load_specialist_prompts() -> dict[str, Any]:
     """Load specialist prompts from YAML file."""
     prompts_path = Path(__file__).parent.parent.parent / "prompts" / "specialist_prompts.yaml"
-    
+
     if prompts_path.exists():
         with open(prompts_path) as f:
             return yaml.safe_load(f)
-    
+
     logger.warning("specialist_prompts_not_found", path=str(prompts_path))
     return {}
 
@@ -75,27 +75,27 @@ async def _call_llm(
 ) -> str:
     """
     Call LLM using LiteLLM (unified interface).
-    
+
     v5.2.3.24: Replaces Agno agent.arun() calls.
     """
     try:
         import litellm
         litellm.suppress_debug_info = True
-        
+
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt},
         ]
-        
+
         response = await litellm.acompletion(
             model=model,
             messages=messages,
             max_tokens=max_tokens,
             temperature=temperature,
         )
-        
+
         return response.choices[0].message.content
-        
+
     except Exception as e:
         logger.error("llm_call_failed", error=str(e))
         return f"[LLM Error] {str(e)}"
@@ -109,7 +109,7 @@ async def _call_llm(
 class QueryClassifier:
     """
     Classifies queries to determine which specialists should handle them.
-    
+
     Uses pattern matching for fast classification without LLM calls.
     """
 
@@ -150,32 +150,32 @@ class QueryClassifier:
     def classify(self, query: str) -> QueryClassification:
         """
         Classify query to determine routing.
-        
+
         Returns QueryClassification with recommended specialists.
         """
         query_lower = query.lower()
-        
+
         # Match patterns
         specialist_scores: dict[SpecialistType, int] = {}
-        
+
         for spec_type, patterns in self.PATTERNS.items():
             score = sum(
-                1 for pattern in patterns 
+                1 for pattern in patterns
                 if re.search(pattern, query_lower, re.IGNORECASE)
             )
             if score > 0:
                 specialist_scores[spec_type] = score
-        
+
         # Sort by score
         recommended = sorted(
             specialist_scores.keys(),
             key=lambda x: specialist_scores[x],
             reverse=True,
         )
-        
+
         # Extract entities
         entities = self._extract_entities(query)
-        
+
         # Determine query type
         if SpecialistType.JOB_ANALYST in recommended[:2]:
             query_type = "troubleshooting"
@@ -187,7 +187,7 @@ class QueryClassifier:
             query_type = "documentation"
         else:
             query_type = "general"
-        
+
         return QueryClassification(
             query_type=query_type,
             recommended_specialists=recommended or [SpecialistType.KNOWLEDGE],
@@ -230,7 +230,7 @@ class QueryClassifier:
 class BaseSpecialist:
     """
     Base class for specialist agents.
-    
+
     v5.2.3.24: Uses direct LiteLLM calls instead of Agno.
     """
 
@@ -255,10 +255,10 @@ class BaseSpecialist:
     def _load_system_prompt(self) -> str:
         """Load system prompt from YAML."""
         prompt_key = self.specialist_type.value.lower()
-        
+
         if prompt_key in SPECIALIST_PROMPTS:
             return SPECIALIST_PROMPTS[prompt_key].get("system_prompt", "")
-        
+
         return f"You are a TWS {self.specialist_type.value} specialist."
 
     def _get_tools(self) -> list:
@@ -273,7 +273,7 @@ class BaseSpecialist:
     async def process(self, query: str, context: dict | None = None) -> SpecialistResponse:
         """
         Process a query and return a response.
-        
+
         v5.2.3.24: Uses LiteLLM directly instead of Agno.
         """
         start_time = time.time()
@@ -283,10 +283,10 @@ class BaseSpecialist:
             # Execute tools to get data
             tool_results = await self._execute_tools(query, context)
             tools_used = self._get_tool_names()
-            
+
             # Format prompt with context and tool results
             formatted_prompt = self._format_prompt(query, context, tool_results)
-            
+
             # Call LLM
             response_text = await _call_llm(
                 prompt=formatted_prompt,
@@ -323,14 +323,13 @@ class BaseSpecialist:
         """Format the prompt with context and tool results."""
         parts = [query]
 
-        if context:
-            if entities := context.get("entities"):
-                if jobs := entities.get("jobs"):
-                    parts.append(f"\nJobs mentioned: {', '.join(jobs)}")
-                if ws := entities.get("workstations"):
-                    parts.append(f"\nWorkstations: {', '.join(ws)}")
-                if errors := entities.get("error_codes"):
-                    parts.append(f"\nError codes: {', '.join(errors)}")
+        if context and (entities := context.get("entities")):
+            if jobs := entities.get("jobs"):
+                parts.append(f"\nJobs mentioned: {', '.join(jobs)}")
+            if ws := entities.get("workstations"):
+                parts.append(f"\nWorkstations: {', '.join(ws)}")
+            if errors := entities.get("error_codes"):
+                parts.append(f"\nError codes: {', '.join(errors)}")
 
         if tool_results:
             parts.append(f"\n\n--- Tool Results ---\n{tool_results}")
@@ -345,7 +344,7 @@ class BaseSpecialist:
 class JobAnalystAgent(BaseSpecialist):
     """
     Specialist for job execution analysis.
-    
+
     v5.2.3.24: Agno-free implementation.
     """
 
@@ -367,7 +366,7 @@ class JobAnalystAgent(BaseSpecialist):
         """Execute job analysis tools."""
         results = []
         entities = (context or {}).get("entities", {})
-        
+
         # Get job logs for mentioned jobs
         for job in entities.get("jobs", [])[:2]:  # Limit to 2 jobs
             try:
@@ -376,7 +375,7 @@ class JobAnalystAgent(BaseSpecialist):
                     results.append(f"Log for {job}:\n{log[:500]}...")
             except Exception as e:
                 logger.debug(f"Could not get log for {job}: {e}")
-        
+
         # Lookup error codes
         for code in entities.get("error_codes", [])[:3]:
             try:
@@ -385,14 +384,14 @@ class JobAnalystAgent(BaseSpecialist):
                     results.append(f"Error {code}: {info}")
             except Exception as e:
                 logger.debug(f"Could not lookup {code}: {e}")
-        
+
         return "\n\n".join(results)
 
 
 class DependencySpecialist(BaseSpecialist):
     """
     Specialist for dependency and workflow analysis.
-    
+
     v5.2.3.24: Agno-free implementation.
     """
 
@@ -413,27 +412,27 @@ class DependencySpecialist(BaseSpecialist):
         """Execute dependency analysis tools."""
         results = []
         entities = (context or {}).get("entities", {})
-        
+
         for job in entities.get("jobs", [])[:2]:
             try:
                 preds = await self.dependency_tool.get_predecessors(job)
                 succs = await self.dependency_tool.get_successors(job)
-                
+
                 if preds:
                     results.append(f"Predecessors of {job}: {', '.join(preds)}")
                 if succs:
                     results.append(f"Successors of {job}: {', '.join(succs)}")
-                    
+
             except Exception as e:
                 logger.debug(f"Could not get dependencies for {job}: {e}")
-        
+
         return "\n".join(results)
 
 
 class ResourceSpecialist(BaseSpecialist):
     """
     Specialist for resource and capacity analysis.
-    
+
     v5.2.3.24: Agno-free implementation.
     """
 
@@ -454,7 +453,7 @@ class ResourceSpecialist(BaseSpecialist):
         """Execute resource analysis tools."""
         results = []
         entities = (context or {}).get("entities", {})
-        
+
         for ws in entities.get("workstations", [])[:3]:
             try:
                 status = await self.workstation_tool.get_workstation_status(ws)
@@ -462,14 +461,14 @@ class ResourceSpecialist(BaseSpecialist):
                     results.append(f"Status of {ws}: {status}")
             except Exception as e:
                 logger.debug(f"Could not get status for {ws}: {e}")
-        
+
         return "\n".join(results)
 
 
 class KnowledgeSpecialist(BaseSpecialist):
     """
     Specialist for documentation and troubleshooting knowledge.
-    
+
     v5.2.3.24: Agno-free implementation using RAG.
     """
 
@@ -491,18 +490,18 @@ class KnowledgeSpecialist(BaseSpecialist):
         """Search knowledge base for relevant documents."""
         if not self.knowledge_base:
             return ""
-        
+
         try:
             # Use RAG to search
             results = await self.knowledge_base.search(query, top_k=3)
-            
+
             if results:
                 docs = [f"- {r.get('content', '')[:200]}..." for r in results]
                 return "Relevant documentation:\n" + "\n".join(docs)
-                
+
         except Exception as e:
             logger.debug(f"Knowledge search failed: {e}")
-        
+
         return ""
 
 
@@ -514,7 +513,7 @@ class KnowledgeSpecialist(BaseSpecialist):
 class TWSSpecialistTeam:
     """
     Orchestrates the 4 specialist agents as a coordinated team.
-    
+
     v5.2.3.24: Removed Agno Team dependency, uses direct orchestration.
     """
 
@@ -568,7 +567,7 @@ class TWSSpecialistTeam:
     ) -> TeamResponse:
         """
         Process a query using the specialist team.
-        
+
         v5.2.3.24: Agno-free implementation.
         """
         start_time = time.time()
@@ -706,22 +705,57 @@ class TWSSpecialistTeam:
             "Combine these specialist responses into a unified answer:\n\n{responses}"
         )
 
-        synthesized = await _call_llm(
+        return await _call_llm(
             prompt=synthesis_prompt.format(responses=responses_text),
             system_prompt="You are a helpful assistant that synthesizes technical information.",
             model=self.config.orchestrator_model,
         )
 
-        return synthesized
 
     def _calculate_confidence(self, responses: list[SpecialistResponse]) -> float:
         """Calculate overall confidence from specialist responses."""
         successful = [r for r in responses if r.is_successful]
-        
+
         if not successful:
             return 0.0
-        
+
         return sum(r.confidence for r in successful) / len(successful)
+
+
+# =============================================================================
+# SINGLETON FUNCTIONS
+# =============================================================================
+
+_team_instance: TWSSpecialistTeam | None = None
+
+
+def get_specialist_team() -> TWSSpecialistTeam:
+    """Get the singleton TWSSpecialistTeam instance."""
+    global _team_instance
+    if _team_instance is None:
+        _team_instance = TWSSpecialistTeam()
+    return _team_instance
+
+
+def create_specialist_team(
+    config: "SpecialistConfig | None" = None,
+    llm_client: Any = None,
+) -> TWSSpecialistTeam:
+    """Create a new TWSSpecialistTeam instance.
+
+    Args:
+        config: Optional specialist configuration
+        llm_client: Optional LLM client
+
+    Returns:
+        New TWSSpecialistTeam instance
+    """
+    from resync.core.specialists.models import SpecialistConfig
+
+    if config is None:
+        config = SpecialistConfig()
+
+    return TWSSpecialistTeam(config=config, llm_client=llm_client)
 
 
 # =============================================================================
@@ -737,4 +771,6 @@ __all__ = [
     "KnowledgeSpecialist",
     "TWSSpecialistTeam",
     "SPECIALIST_PROMPTS",
+    "get_specialist_team",
+    "create_specialist_team",
 ]

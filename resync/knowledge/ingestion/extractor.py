@@ -13,7 +13,7 @@ Key Features:
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from resync.core.database.engine import get_db_session as get_async_session
@@ -282,14 +282,7 @@ RELATIONSHIPS:"""
         ):
             return False
 
-        if (
-            expected_types[1] != "*"
-            and triplet.object_type != expected_types[1]
-            and triplet.object_type != "unknown"
-        ):
-            return False
-
-        return True
+        return not (expected_types[1] != "*" and triplet.object_type != expected_types[1] and triplet.object_type != "unknown")
 
     async def _save_to_review_queue(
         self, triplets: list[Triplet], source_text: str, source_document: str | None
@@ -490,7 +483,7 @@ async def approve_triplet(triplet_id: int, reviewer: str) -> bool:
         # Update status
         triplet.status = "approved"
         triplet.reviewed_by = reviewer
-        triplet.reviewed_at = datetime.utcnow()
+        triplet.reviewed_at = datetime.now(timezone.utc)
 
         await session.commit()
 
@@ -530,7 +523,7 @@ async def reject_triplet(triplet_id: int, reviewer: str) -> bool:
 
         triplet.status = "rejected"
         triplet.reviewed_by = reviewer
-        triplet.reviewed_at = datetime.utcnow()
+        triplet.reviewed_at = datetime.now(timezone.utc)
 
         await session.commit()
 

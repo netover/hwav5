@@ -40,7 +40,7 @@ agent_logger = structlog.get_logger("resync.agent_manager")
 class Agent:
     """
     Native Agent class that uses LiteLLM directly.
-    
+
     v5.2.3.24: Replaces agno.agent.Agent dependency.
     Compatible interface for seamless migration.
     """
@@ -69,7 +69,7 @@ class Agent:
         try:
             import litellm
             litellm.suppress_debug_info = True
-            
+
             # Build system prompt
             system_prompt = f"""You are {self.name}.
 {self.instructions}
@@ -82,16 +82,16 @@ Respond in Portuguese (Brazilian) unless the user writes in English."""
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": message},
             ]
-            
+
             response = await litellm.acompletion(
                 model=self.model,
                 messages=messages,
                 max_tokens=1024,
                 temperature=0.1,
             )
-            
+
             return response.choices[0].message.content
-            
+
         except Exception as e:
             agent_logger.error("agent_arun_error", error=str(e), agent=self.name)
             # Fallback to simple response
@@ -100,27 +100,27 @@ Respond in Portuguese (Brazilian) unless the user writes in English."""
     def _fallback_response(self, message: str, error: str) -> str:
         """Provide fallback response when LLM fails."""
         msg = message.lower()
-        
+
         if "job" in msg and ("abend" in msg or "erro" in msg):
             return "Jobs em estado ABEND encontrados. Recomendo investigar o log do job e verificar dependências."
-        
+
         if "status" in msg or "workstation" in msg:
             return "Para verificar o status, use o comando 'conman' ou consulte a interface web do TWS."
-        
+
         if "tws" in msg:
             return f"Como {self.name}, posso ajudar com questões relacionadas ao TWS. O que você precisa?"
-        
+
         return f"Entendi sua mensagem. Como {self.name}, estou aqui para ajudar com operações TWS. (Nota: LLM temporariamente indisponível)"
 
     def run(self, message: str) -> str:
         """Synchronous version of arun."""
         import asyncio
-        
+
         try:
             asyncio.get_running_loop()
         except RuntimeError:
             return asyncio.run(self.arun(message))
-        
+
         raise RuntimeError(
             "Agent.run() cannot be called from an async event loop; "
             "use `await Agent.arun()` instead."

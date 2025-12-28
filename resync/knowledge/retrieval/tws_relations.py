@@ -9,12 +9,40 @@ Versão: 5.4.0
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+
+# =============================================================================
+# SQL INJECTION PROTECTION
+# =============================================================================
+
+
+def sanitize_sql_identifier(value: str) -> str:
+    """
+    Sanitiza um identificador SQL para prevenir SQL injection.
+
+    Apenas permite caracteres alfanuméricos, underscores e hífens.
+    Limita o tamanho a 128 caracteres.
+    """
+    if not value:
+        raise ValueError("SQL identifier cannot be empty")
+
+    # Remove caracteres perigosos - só permite alfanuméricos, _, -, .
+    sanitized = re.sub(r"[^a-zA-Z0-9_\-.]", "", value)
+
+    # Limita tamanho
+    sanitized = sanitized[:128]
+
+    if not sanitized:
+        raise ValueError(f"Invalid SQL identifier after sanitization: {value}")
+
+    return sanitized
 
 
 # =============================================================================
@@ -196,11 +224,21 @@ class TWSRelation:
         """Gera query SQL para inserir a relação."""
         import json
 
+        # Sanitize all inputs to prevent SQL injection
+        safe_table = sanitize_sql_identifier(table_name)
+        safe_from = sanitize_sql_identifier(self.from_node)
+        safe_to = sanitize_sql_identifier(self.to_node)
+        safe_tenant = sanitize_sql_identifier(self.tenant_id) if self.tenant_id else "default"
+        safe_rel_type = sanitize_sql_identifier(self.relation_type.value)
+
         props_json = json.dumps(self.properties)
+        # Double any single quotes in JSON to escape them properly
+        props_json_escaped = props_json.replace("'", "''")
+
         return f"""
-        INSERT INTO {table_name} (from_node, to_node, relation_type, properties, weight, tenant_id)
-        VALUES ('{self.from_node}', '{self.to_node}', '{self.relation_type.value}',
-                '{props_json}'::jsonb, {self.weight}, '{self.tenant_id}')
+        INSERT INTO {safe_table} (from_node, to_node, relation_type, properties, weight, tenant_id)
+        VALUES ('{safe_from}', '{safe_to}', '{safe_rel_type}',
+                '{props_json_escaped}'::jsonb, {float(self.weight)}, '{safe_tenant}')
         ON CONFLICT (from_node, to_node, relation_type, tenant_id)
         DO UPDATE SET properties = EXCLUDED.properties, weight = EXCLUDED.weight
         """
@@ -217,12 +255,16 @@ class TWSQueryPatterns:
     @staticmethod
     def get_all_dependencies(job_name: str, tenant_id: str = None) -> str:
         """Query para obter todas as dependências de um job."""
-        tenant_filter = f"AND r.tenant_id = '{tenant_id}'" if tenant_id else ""
+        safe_job = sanitize_sql_identifier(job_name)
+        tenant_filter = ""
+        if tenant_id:
+            safe_tenant = sanitize_sql_identifier(tenant_id)
+            tenant_filter = f"AND r.tenant_id = '{safe_tenant}'"
         return f"""
         WITH RECURSIVE deps AS (
             SELECT from_node, to_node, relation_type, 1 as depth
             FROM kg_relations
-            WHERE to_node = '{job_name}'
+            WHERE to_node = '{safe_job}'
             AND relation_type IN ('depends_on', 'follows', 'needs')
             {tenant_filter}
 
@@ -243,12 +285,16 @@ class TWSQueryPatterns:
     @staticmethod
     def get_impact_analysis(job_name: str, tenant_id: str = None) -> str:
         """Query para análise de impacto (jobs downstream)."""
-        tenant_filter = f"AND r.tenant_id = '{tenant_id}'" if tenant_id else ""
+        safe_job = sanitize_sql_identifier(job_name)
+        tenant_filter = ""
+        if tenant_id:
+            safe_tenant = sanitize_sql_identifier(tenant_id)
+            tenant_filter = f"AND r.tenant_id = '{safe_tenant}'"
         return f"""
         WITH RECURSIVE impact AS (
             SELECT from_node, to_node, relation_type, 1 as depth
             FROM kg_relations
-            WHERE from_node = '{job_name}'
+            WHERE from_node = '{safe_job}'
             AND relation_type IN ('triggers', 'predecessor_of')
             {tenant_filter}
 
@@ -268,12 +314,16 @@ class TWSQueryPatterns:
     @staticmethod
     def get_resource_conflicts(resource_name: str, tenant_id: str = None) -> str:
         """Query para encontrar conflitos de recursos."""
-        tenant_filter = f"AND tenant_id = '{tenant_id}'" if tenant_id else ""
+        safe_resource = sanitize_sql_identifier(resource_name)
+        tenant_filter = ""
+        if tenant_id:
+            safe_tenant = sanitize_sql_identifier(tenant_id)
+            tenant_filter = f"AND tenant_id = '{safe_tenant}'"
         return f"""
         SELECT DISTINCT r1.from_node as job1, r2.from_node as job2
         FROM kg_relations r1
         JOIN kg_relations r2 ON r1.to_node = r2.to_node
-        WHERE r1.to_node = '{resource_name}'
+        WHERE r1.to_node = '{safe_resource}'
         AND r1.relation_type = 'allocates'
         AND r2.relation_type = 'allocates'
         AND r1.from_node < r2.from_node
@@ -283,12 +333,16 @@ class TWSQueryPatterns:
     @staticmethod
     def get_critical_path(schedule_name: str, tenant_id: str = None) -> str:
         """Query para encontrar o caminho crítico de um schedule."""
-        tenant_filter = f"AND r.tenant_id = '{tenant_id}'" if tenant_id else ""
+        safe_schedule = sanitize_sql_identifier(schedule_name)
+        tenant_filter = ""
+        if tenant_id:
+            safe_tenant = sanitize_sql_identifier(tenant_id)
+            tenant_filter = f"AND r.tenant_id = '{safe_tenant}'"
         return f"""
         WITH schedule_jobs AS (
             SELECT to_node as job_name
             FROM kg_relations
-            WHERE from_node = '{schedule_name}'
+            WHERE from_node = '{safe_schedule}'
             AND relation_type = 'contains'
             {tenant_filter}
         ),

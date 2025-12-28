@@ -211,8 +211,18 @@
             <div class="col-md-3 col-lg-2 sidebar">
                 <nav class="nav flex-column pt-3">
                     <h6 class="px-3 text-muted">CONFIGURATION</h6>
+                    <a class="nav-link" href="/admin/settings" target="_blank">
+                        <i class="fas fa-cogs me-2"></i>All Settings <i class="fas fa-external-link-alt fa-xs text-muted"></i>
+                    </a>
                     <a class="nav-link active" href="#" data-target="teams-config">
                         <i class="fab fa-microsoft me-2"></i>Teams Integration
+                    </a>
+                    <a class="nav-link" href="#" data-target="teams-webhook-users">
+                        <i class="fas fa-users-cog me-2"></i>Teams Webhook Users
+                        <span class="badge bg-secondary" style="margin-left:auto;" id="teams-users-count">0</span>
+                    </a>
+                    <a class="nav-link" href="#" data-target="teams-proactive-alerts">
+                        <i class="fas fa-bell me-2"></i>Teams Proactive Alerts
                     </a>
                     <a class="nav-link" href="#" data-target="tws-config">
                         <i class="fas fa-server me-2"></i>TWS Configuration
@@ -500,6 +510,692 @@
                                             <i class="fas fa-history me-1"></i> View Notification History
                                         </button>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Teams Webhook Users Management Section -->
+                <div id="teams-webhook-users" class="config-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-users-cog me-2"></i>Teams Webhook Users</h2>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                            <i class="fas fa-user-plus me-1"></i>Add User
+                        </button>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-xl-9">
+                            <!-- Users Table Card -->
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Registered Users</h5>
+                                    <div class="input-group" style="max-width: 300px;">
+                                        <input type="text" class="form-control form-control-sm" id="searchUsersInput" 
+                                               placeholder="Search by email or name...">
+                                        <button class="btn btn-outline-secondary btn-sm" id="refreshUsersBtn">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0" id="teamsUsersTable">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>User</th>
+                                                    <th>Email</th>
+                                                    <th>Role</th>
+                                                    <th>Execute Permission</th>
+                                                    <th>Status</th>
+                                                    <th>Last Activity</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="teamsUsersTableBody">
+                                                <tr>
+                                                    <td colspan="7" class="text-center py-4">
+                                                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                                            <span class="visually-hidden">Loading...</span>
+                                                        </div>
+                                                        <span class="ms-2">Loading users...</span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Audit Log Card -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activity Log</h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                                        <table class="table table-sm table-hover mb-0">
+                                            <thead class="table-light sticky-top">
+                                                <tr>
+                                                    <th>Time</th>
+                                                    <th>User</th>
+                                                    <th>Channel</th>
+                                                    <th>Type</th>
+                                                    <th>Authorized</th>
+                                                    <th>Message</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="teamsAuditLogBody">
+                                                <tr>
+                                                    <td colspan="6" class="text-center py-3 text-muted">
+                                                        Loading audit log...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-xl-3">
+                            <!-- Stats Card -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Statistics</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Total Users</span>
+                                            <strong id="statsTotalUsers">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Active Users</span>
+                                            <strong id="statsActiveUsers" class="text-success">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">With Execute Permission</span>
+                                            <strong id="statsExecuteUsers" class="text-warning">0</strong>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Total Interactions</span>
+                                            <strong id="statsTotalInteractions">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Today's Interactions</span>
+                                            <strong id="statsInteractionsToday" class="text-primary">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Authorized Commands</span>
+                                            <strong id="statsAuthorizedCommands" class="text-success">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-0">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Unauthorized Attempts</span>
+                                            <strong id="statsUnauthorizedAttempts" class="text-danger">0</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Role Legend Card -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Role Permissions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <span class="badge bg-secondary me-2">viewer</span>
+                                        <small class="text-muted">Read-only queries</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <span class="badge bg-info me-2">operator</span>
+                                        <small class="text-muted">Queries + Execute (if enabled)</small>
+                                    </div>
+                                    <div class="mb-0">
+                                        <span class="badge bg-danger me-2">admin</span>
+                                        <small class="text-muted">Full access</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Actions -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-outline-primary btn-sm" id="exportUsersBtn">
+                                            <i class="fas fa-download me-1"></i>Export Users
+                                        </button>
+                                        <button class="btn btn-outline-info btn-sm" id="refreshStatsBtn">
+                                            <i class="fas fa-sync me-1"></i>Refresh Stats
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Add User Modal -->
+                <div class="modal fade" id="addUserModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Add New User</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="addUserForm">
+                                    <div class="mb-3">
+                                        <label for="newUserEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                                        <input type="email" class="form-control" id="newUserEmail" required
+                                               placeholder="user@company.com">
+                                        <div class="form-text">Must be the user's Teams/Azure AD email</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="newUserName" class="form-label">Full Name <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="newUserName" required
+                                               placeholder="John Doe">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="newUserRole" class="form-label">Role</label>
+                                        <select class="form-select" id="newUserRole">
+                                            <option value="viewer" selected>Viewer (Read-only)</option>
+                                            <option value="operator">Operator</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="newUserCanExecute">
+                                            <label class="form-check-label" for="newUserCanExecute">
+                                                <strong>Can Execute Commands</strong>
+                                                <small class="d-block text-muted">Allow user to run TWS commands (rerun, hold, release, etc.)</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="newUserAadId" class="form-label">Azure AD Object ID (Optional)</label>
+                                        <input type="text" class="form-control" id="newUserAadId"
+                                               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+                                        <div class="form-text">For future Azure AD integration</div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" id="saveNewUserBtn">
+                                    <i class="fas fa-save me-1"></i>Save User
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Edit User Modal -->
+                <div class="modal fade" id="editUserModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-user-edit me-2"></i>Edit User</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="editUserForm">
+                                    <input type="hidden" id="editUserId">
+                                    <div class="mb-3">
+                                        <label for="editUserEmail" class="form-label">Email</label>
+                                        <input type="email" class="form-control" id="editUserEmail" readonly>
+                                        <div class="form-text">Email cannot be changed</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="editUserName" class="form-label">Full Name</label>
+                                        <input type="text" class="form-control" id="editUserName" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="editUserRole" class="form-label">Role</label>
+                                        <select class="form-select" id="editUserRole">
+                                            <option value="viewer">Viewer (Read-only)</option>
+                                            <option value="operator">Operator</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="editUserCanExecute">
+                                            <label class="form-check-label" for="editUserCanExecute">
+                                                <strong>Can Execute Commands</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="editUserIsActive" checked>
+                                            <label class="form-check-label" for="editUserIsActive">
+                                                <strong>Active</strong>
+                                                <small class="d-block text-muted">Inactive users cannot access the webhook</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-danger me-auto" id="deleteUserBtn">
+                                    <i class="fas fa-trash me-1"></i>Delete
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" id="saveEditUserBtn">
+                                    <i class="fas fa-save me-1"></i>Save Changes
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Teams Proactive Alerts Configuration Section -->
+                <div id="teams-proactive-alerts" class="config-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2><i class="fas fa-bell me-2"></i>Teams Proactive Alerts</h2>
+                            <p class="text-muted mb-0">Configure alertas automáticos de ABEND no Microsoft Teams</p>
+                        </div>
+                        <button class="btn btn-success" id="saveProactiveAlertsConfig">
+                            <i class="fas fa-save me-1"></i>Salvar Configurações
+                        </button>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Main Configuration -->
+                        <div class="col-xl-8">
+                            <!-- Enable/Disable Card -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-toggle-on me-2"></i>Configuração Principal</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="form-check form-switch mb-4">
+                                        <input class="form-check-input" type="checkbox" id="proactiveAlertsEnabled" style="width: 3em; height: 1.5em;">
+                                        <label class="form-check-label" for="proactiveAlertsEnabled">
+                                            <strong style="font-size: 1.1em;">Habilitar Alertas Proativos no Teams</strong>
+                                            <small class="d-block text-muted">Quando habilitado, o sistema enviará automaticamente notificações para o Teams quando detectar jobs em ABEND</small>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <strong>Como funciona:</strong> O Background Poller monitora o TWS a cada 30 segundos. Quando um job muda para status ABEND, uma notificação é enviada automaticamente para o canal do Teams configurado.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Channels Configuration -->
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fab fa-microsoft me-2"></i>Canais do Teams</h5>
+                                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addChannelModal">
+                                        <i class="fas fa-plus me-1"></i>Adicionar Canal
+                                    </button>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0" id="teamsChannelsTable">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Canal</th>
+                                                    <th>Webhook URL</th>
+                                                    <th>Tipo</th>
+                                                    <th>Notificações</th>
+                                                    <th>Status</th>
+                                                    <th>Ações</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="teamsChannelsTableBody">
+                                                <tr>
+                                                    <td colspan="6" class="text-center py-4 text-muted">
+                                                        <i class="fas fa-spinner fa-spin me-2"></i>Carregando canais...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Status Filters -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtros de Status</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted mb-3">Selecione quais status de job devem gerar alertas:</p>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="alertOnAbend" checked>
+                                                <label class="form-check-label" for="alertOnAbend">
+                                                    <span class="badge bg-danger me-1">ABEND</span> Abnormal End
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="alertOnError" checked>
+                                                <label class="form-check-label" for="alertOnError">
+                                                    <span class="badge bg-danger me-1">ERROR</span> Error
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="alertOnFailed" checked>
+                                                <label class="form-check-label" for="alertOnFailed">
+                                                    <span class="badge bg-warning text-dark me-1">FAILED</span> Failed
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="alertOnTimeout">
+                                                <label class="form-check-label" for="alertOnTimeout">
+                                                    <span class="badge bg-warning text-dark me-1">TIMEOUT</span> Timeout
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="alertOnCancelled">
+                                                <label class="form-check-label" for="alertOnCancelled">
+                                                    <span class="badge bg-secondary me-1">CANCELLED</span> Cancelled
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="alertOnStuck">
+                                                <label class="form-check-label" for="alertOnStuck">
+                                                    <span class="badge bg-info me-1">STUCK</span> Job Travado
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Job Mappings -->
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fas fa-sitemap me-2"></i>Mapeamento Job → Canal</h5>
+                                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addMappingModal">
+                                        <i class="fas fa-plus me-1"></i>Adicionar Regra
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted mb-3">Configure regras para direcionar alertas de jobs específicos para canais diferentes:</p>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm" id="jobMappingsTable">
+                                            <thead>
+                                                <tr>
+                                                    <th>Padrão</th>
+                                                    <th>Tipo</th>
+                                                    <th>Canal Destino</th>
+                                                    <th>Prioridade</th>
+                                                    <th>Ações</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="jobMappingsTableBody">
+                                                <tr>
+                                                    <td colspan="5" class="text-center py-3 text-muted">
+                                                        Nenhuma regra configurada. Jobs usarão o canal padrão.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Exemplo: Padrão <code>BACKUP_*</code> tipo <code>Glob</code> → enviar para canal "Backup Team"
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Sidebar -->
+                        <div class="col-xl-4">
+                            <!-- Status Card -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-heartbeat me-2"></i>Status do Sistema</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>Alertas Proativos</span>
+                                            <span class="badge bg-success" id="proactiveStatusBadge">Ativo</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Background Poller</span>
+                                            <span id="pollerStatusText" class="text-success">Rodando</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Canais Configurados</span>
+                                            <strong id="channelsCountText">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-0">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Intervalo de Polling</span>
+                                            <strong id="pollingIntervalText">30s</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Statistics Card -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Estatísticas (Hoje)</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Alertas Enviados</span>
+                                            <strong id="alertsSentToday" class="text-primary">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Alertas com Sucesso</span>
+                                            <strong id="alertsSuccessToday" class="text-success">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Alertas com Falha</span>
+                                            <strong id="alertsFailedToday" class="text-danger">0</strong>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="mb-0">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Total (30 dias)</span>
+                                            <strong id="alertsTotal30Days">0</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Actions -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Ações Rápidas</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-outline-primary" id="testAlertBtn">
+                                            <i class="fas fa-paper-plane me-1"></i>Enviar Alerta de Teste
+                                        </button>
+                                        <button class="btn btn-outline-info" id="viewAlertHistoryBtn">
+                                            <i class="fas fa-history me-1"></i>Ver Histórico
+                                        </button>
+                                        <button class="btn btn-outline-secondary" id="refreshAlertsStatsBtn">
+                                            <i class="fas fa-sync me-1"></i>Atualizar Estatísticas
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Recent Alerts -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Alertas Recentes</h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="list-group list-group-flush" id="recentAlertsList" style="max-height: 300px; overflow-y: auto;">
+                                        <div class="list-group-item text-center text-muted py-4">
+                                            <i class="fas fa-inbox me-2"></i>Nenhum alerta recente
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Add Channel Modal -->
+                <div class="modal fade" id="addChannelModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fab fa-microsoft me-2"></i>Adicionar Canal do Teams</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label for="newChannelName" class="form-label">Nome do Canal <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="newChannelName" placeholder="Ex: Alertas TWS Produção">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="newChannelWebhook" class="form-label">Webhook URL <span class="text-danger">*</span></label>
+                                    <input type="url" class="form-control" id="newChannelWebhook" 
+                                           placeholder="https://outlook.office.com/webhook/...">
+                                    <div class="form-text">
+                                        <a href="https://docs.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook" target="_blank">
+                                            <i class="fas fa-external-link-alt me-1"></i>Como criar um webhook no Teams
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="newChannelIcon" class="form-label">Ícone (emoji)</label>
+                                    <input type="text" class="form-control" id="newChannelIcon" placeholder="🚨" maxlength="4">
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="newChannelDefault">
+                                    <label class="form-check-label" for="newChannelDefault">
+                                        Definir como canal padrão
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="button" class="btn btn-primary" id="saveNewChannelBtn">
+                                    <i class="fas fa-save me-1"></i>Salvar Canal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Add Mapping Modal -->
+                <div class="modal fade" id="addMappingModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-sitemap me-2"></i>Adicionar Regra de Mapeamento</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label for="mappingPattern" class="form-label">Padrão de Job <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="mappingPattern" placeholder="Ex: BACKUP_* ou ^ETL_.*">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="mappingType" class="form-label">Tipo de Padrão</label>
+                                    <select class="form-select" id="mappingType">
+                                        <option value="glob">Glob (usa * e ?)</option>
+                                        <option value="regex">Regex (expressão regular)</option>
+                                        <option value="exact">Exato (nome completo)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="mappingChannel" class="form-label">Canal Destino <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="mappingChannel">
+                                        <option value="">Selecione um canal...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="mappingPriority" class="form-label">Prioridade</label>
+                                    <input type="number" class="form-control" id="mappingPriority" value="100" min="1" max="1000">
+                                    <div class="form-text">Maior número = maior prioridade</div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="button" class="btn btn-primary" id="saveNewMappingBtn">
+                                    <i class="fas fa-save me-1"></i>Salvar Regra
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Alert History Modal -->
+                <div class="modal fade" id="alertHistoryModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-history me-2"></i>Histórico de Alertas</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="table-responsive" style="max-height: 500px;">
+                                    <table class="table table-sm table-hover">
+                                        <thead class="table-light sticky-top">
+                                            <tr>
+                                                <th>Data/Hora</th>
+                                                <th>Job</th>
+                                                <th>Status</th>
+                                                <th>Canal</th>
+                                                <th>Enviado</th>
+                                                <th>Erro</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="alertHistoryTableBody">
+                                            <tr>
+                                                <td colspan="6" class="text-center py-4">Carregando...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         </div>
@@ -6369,6 +7065,997 @@ refreshGraphRAGStats = async function() {
             document.getElementById('anomalySensitivityValue').textContent = this.value;
         });
     });
+    </script>
+    
+    <!-- Teams Webhook Users Management Script -->
+    <script>
+    // =========================================================================
+    // TEAMS WEBHOOK USERS MANAGEMENT
+    // =========================================================================
+    
+    const TEAMS_WEBHOOK_API = '/api/admin/teams-webhook';
+    
+    // Load users on page load and when section is shown
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load users when section becomes visible
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function() {
+                const target = this.getAttribute('data-target');
+                if (target === 'teams-webhook-users') {
+                    loadTeamsWebhookUsers();
+                    loadTeamsWebhookStats();
+                    loadTeamsWebhookAuditLog();
+                }
+            });
+        });
+        
+        // Setup event listeners
+        setupTeamsWebhookEventListeners();
+    });
+    
+    function setupTeamsWebhookEventListeners() {
+        // Refresh users button
+        document.getElementById('refreshUsersBtn')?.addEventListener('click', loadTeamsWebhookUsers);
+        
+        // Refresh stats button
+        document.getElementById('refreshStatsBtn')?.addEventListener('click', loadTeamsWebhookStats);
+        
+        // Search input
+        document.getElementById('searchUsersInput')?.addEventListener('input', function() {
+            filterTeamsUsers(this.value);
+        });
+        
+        // Save new user
+        document.getElementById('saveNewUserBtn')?.addEventListener('click', saveNewTeamsUser);
+        
+        // Save edited user
+        document.getElementById('saveEditUserBtn')?.addEventListener('click', saveEditedTeamsUser);
+        
+        // Delete user
+        document.getElementById('deleteUserBtn')?.addEventListener('click', deleteTeamsUser);
+        
+        // Export users
+        document.getElementById('exportUsersBtn')?.addEventListener('click', exportTeamsUsers);
+        
+        // Role change updates can_execute suggestion
+        document.getElementById('newUserRole')?.addEventListener('change', function() {
+            const canExecuteCheckbox = document.getElementById('newUserCanExecute');
+            if (this.value === 'admin') {
+                canExecuteCheckbox.checked = true;
+            } else if (this.value === 'viewer') {
+                canExecuteCheckbox.checked = false;
+            }
+        });
+    }
+    
+    // Load users from API
+    async function loadTeamsWebhookUsers() {
+        const tbody = document.getElementById('teamsUsersTableBody');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-4">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    <span class="ms-2">Loading users...</span>
+                </td>
+            </tr>
+        `;
+        
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/users?active_only=false`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const users = await response.json();
+            renderTeamsUsersTable(users);
+            
+            // Update badge count
+            const activeCount = users.filter(u => u.is_active).length;
+            document.getElementById('teams-users-count').textContent = activeCount;
+            
+        } catch (error) {
+            console.error('Failed to load teams webhook users:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Failed to load users: ${error.message}
+                        <br>
+                        <button class="btn btn-sm btn-outline-primary mt-2" onclick="loadTeamsWebhookUsers()">
+                            <i class="fas fa-retry me-1"></i>Retry
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    // Render users table
+    function renderTeamsUsersTable(users) {
+        const tbody = document.getElementById('teamsUsersTableBody');
+        
+        if (!users || users.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="fas fa-users me-2"></i>
+                        No users registered yet.
+                        <br>
+                        <button class="btn btn-sm btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                            <i class="fas fa-user-plus me-1"></i>Add First User
+                        </button>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = users.map(user => `
+            <tr data-user-id="${user.id}" data-email="${user.email}" data-name="${user.name}">
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-circle me-2" style="width: 32px; height: 32px; background: ${getAvatarColor(user.name)}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 12px;">
+                            ${getInitials(user.name)}
+                        </div>
+                        <div>
+                            <strong>${escapeHtml(user.name)}</strong>
+                        </div>
+                    </div>
+                </td>
+                <td><code>${escapeHtml(user.email)}</code></td>
+                <td>
+                    <span class="badge bg-${getRoleBadgeColor(user.role)}">${user.role}</span>
+                </td>
+                <td class="text-center">
+                    ${user.can_execute_commands 
+                        ? '<i class="fas fa-check-circle text-success" title="Can execute commands"></i>' 
+                        : '<i class="fas fa-times-circle text-muted" title="Read-only"></i>'}
+                </td>
+                <td>
+                    <span class="badge bg-${user.is_active ? 'success' : 'secondary'}">
+                        ${user.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                </td>
+                <td>
+                    <small class="text-muted">
+                        ${user.last_activity ? formatRelativeTime(user.last_activity) : 'Never'}
+                    </small>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="editTeamsUser(${user.id})" title="Edit">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    // Filter users in table
+    function filterTeamsUsers(searchTerm) {
+        const rows = document.querySelectorAll('#teamsUsersTableBody tr[data-user-id]');
+        const term = searchTerm.toLowerCase();
+        
+        rows.forEach(row => {
+            const email = row.dataset.email?.toLowerCase() || '';
+            const name = row.dataset.name?.toLowerCase() || '';
+            const matches = email.includes(term) || name.includes(term);
+            row.style.display = matches ? '' : 'none';
+        });
+    }
+    
+    // Load statistics
+    async function loadTeamsWebhookStats() {
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/stats`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const stats = await response.json();
+            
+            document.getElementById('statsTotalUsers').textContent = stats.total_users || 0;
+            document.getElementById('statsActiveUsers').textContent = stats.active_users || 0;
+            document.getElementById('statsExecuteUsers').textContent = stats.users_with_execute_permission || 0;
+            document.getElementById('statsTotalInteractions').textContent = stats.total_interactions || 0;
+            document.getElementById('statsInteractionsToday').textContent = stats.interactions_today || 0;
+            document.getElementById('statsAuthorizedCommands').textContent = stats.authorized_commands || 0;
+            document.getElementById('statsUnauthorizedAttempts').textContent = stats.unauthorized_attempts || 0;
+            
+        } catch (error) {
+            console.error('Failed to load teams webhook stats:', error);
+        }
+    }
+    
+    // Load audit log
+    async function loadTeamsWebhookAuditLog() {
+        const tbody = document.getElementById('teamsAuditLogBody');
+        
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/audit-logs?limit=50`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const logs = await response.json();
+            
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-3 text-muted">
+                            No activity recorded yet
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td><small>${formatDateTime(log.timestamp)}</small></td>
+                    <td><small>${escapeHtml(log.user_name)}</small></td>
+                    <td><small>${escapeHtml(log.channel_name || 'N/A')}</small></td>
+                    <td>
+                        <span class="badge bg-${log.command_type === 'execute' ? 'warning' : 'info'} badge-sm">
+                            ${log.command_type}
+                        </span>
+                    </td>
+                    <td>
+                        ${log.was_authorized 
+                            ? '<i class="fas fa-check text-success"></i>' 
+                            : '<i class="fas fa-times text-danger"></i>'}
+                    </td>
+                    <td><small class="text-truncate d-inline-block" style="max-width: 200px;" title="${escapeHtml(log.message_text)}">${escapeHtml(log.message_text?.substring(0, 50) || '')}${log.message_text?.length > 50 ? '...' : ''}</small></td>
+                </tr>
+            `).join('');
+            
+        } catch (error) {
+            console.error('Failed to load audit log:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center py-3 text-danger">
+                        Failed to load audit log
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    // Save new user
+    async function saveNewTeamsUser() {
+        const email = document.getElementById('newUserEmail').value.trim();
+        const name = document.getElementById('newUserName').value.trim();
+        const role = document.getElementById('newUserRole').value;
+        const canExecute = document.getElementById('newUserCanExecute').checked;
+        const aadId = document.getElementById('newUserAadId').value.trim();
+        
+        if (!email || !name) {
+            showToast('Email and Name are required', 'error');
+            return;
+        }
+        
+        const btn = document.getElementById('saveNewUserBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/users`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: email,
+                    name: name,
+                    role: role,
+                    can_execute_commands: canExecute,
+                    aad_object_id: aadId || null
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || `HTTP ${response.status}`);
+            }
+            
+            showToast(`User ${name} created successfully!`, 'success');
+            
+            // Close modal and reset form
+            bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+            document.getElementById('addUserForm').reset();
+            
+            // Reload users list
+            loadTeamsWebhookUsers();
+            loadTeamsWebhookStats();
+            
+        } catch (error) {
+            console.error('Failed to create user:', error);
+            showToast(`Failed to create user: ${error.message}`, 'error');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+    
+    // Edit user - populate modal
+    async function editTeamsUser(userId) {
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/users/${userId}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const user = await response.json();
+            
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editUserEmail').value = user.email;
+            document.getElementById('editUserName').value = user.name;
+            document.getElementById('editUserRole').value = user.role;
+            document.getElementById('editUserCanExecute').checked = user.can_execute_commands;
+            document.getElementById('editUserIsActive').checked = user.is_active;
+            
+            new bootstrap.Modal(document.getElementById('editUserModal')).show();
+            
+        } catch (error) {
+            console.error('Failed to load user:', error);
+            showToast(`Failed to load user: ${error.message}`, 'error');
+        }
+    }
+    
+    // Save edited user
+    async function saveEditedTeamsUser() {
+        const userId = document.getElementById('editUserId').value;
+        const name = document.getElementById('editUserName').value.trim();
+        const role = document.getElementById('editUserRole').value;
+        const canExecute = document.getElementById('editUserCanExecute').checked;
+        const isActive = document.getElementById('editUserIsActive').checked;
+        
+        const btn = document.getElementById('saveEditUserBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/users/${userId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name,
+                    role: role,
+                    can_execute_commands: canExecute,
+                    is_active: isActive
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || `HTTP ${response.status}`);
+            }
+            
+            showToast('User updated successfully!', 'success');
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+            
+            // Reload users list
+            loadTeamsWebhookUsers();
+            loadTeamsWebhookStats();
+            
+        } catch (error) {
+            console.error('Failed to update user:', error);
+            showToast(`Failed to update user: ${error.message}`, 'error');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+    
+    // Delete user
+    async function deleteTeamsUser() {
+        const userId = document.getElementById('editUserId').value;
+        const email = document.getElementById('editUserEmail').value;
+        
+        if (!confirm(`Are you sure you want to delete user ${email}?\n\nThis will revoke their access to the Teams webhook.`)) {
+            return;
+        }
+        
+        const btn = document.getElementById('deleteUserBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch(`${TEAMS_WEBHOOK_API}/users/${userId}`, {
+                method: 'DELETE'
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || `HTTP ${response.status}`);
+            }
+            
+            showToast('User deleted successfully!', 'success');
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+            
+            // Reload users list
+            loadTeamsWebhookUsers();
+            loadTeamsWebhookStats();
+            
+        } catch (error) {
+            console.error('Failed to delete user:', error);
+            showToast(`Failed to delete user: ${error.message}`, 'error');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+    
+    // Export users to CSV
+    function exportTeamsUsers() {
+        const rows = document.querySelectorAll('#teamsUsersTableBody tr[data-user-id]');
+        
+        if (rows.length === 0) {
+            showToast('No users to export', 'warning');
+            return;
+        }
+        
+        let csv = 'Email,Name,Role,Can Execute,Active\n';
+        
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            const email = row.dataset.email;
+            const name = row.dataset.name;
+            const role = cells[2]?.textContent?.trim() || '';
+            const canExecute = cells[3]?.querySelector('.fa-check-circle') ? 'Yes' : 'No';
+            const active = cells[4]?.textContent?.trim() || '';
+            
+            csv += `"${email}","${name}","${role}","${canExecute}","${active}"\n`;
+        });
+        
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `teams-webhook-users-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        
+        showToast('Users exported successfully!', 'success');
+    }
+    
+    // Helper functions
+    function getInitials(name) {
+        return name
+            .split(' ')
+            .map(n => n[0])
+            .join('')
+            .substring(0, 2)
+            .toUpperCase();
+    }
+    
+    function getAvatarColor(name) {
+        const colors = ['#007bff', '#28a745', '#dc3545', '#ffc107', '#17a2b8', '#6610f2', '#e83e8c', '#fd7e14'];
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) {
+            hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return colors[Math.abs(hash) % colors.length];
+    }
+    
+    function getRoleBadgeColor(role) {
+        switch(role) {
+            case 'admin': return 'danger';
+            case 'operator': return 'info';
+            default: return 'secondary';
+        }
+    }
+    
+    function formatRelativeTime(dateStr) {
+        const date = new Date(dateStr);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+        
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffHours < 24) return `${diffHours}h ago`;
+        if (diffDays < 7) return `${diffDays}d ago`;
+        return date.toLocaleDateString();
+    }
+    
+    function formatDateTime(dateStr) {
+        const date = new Date(dateStr);
+        return date.toLocaleString();
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // =========================================================================
+    // TEAMS PROACTIVE ALERTS MANAGEMENT
+    // =========================================================================
+    
+    const TEAMS_NOTIFICATIONS_API = '/api/admin/teams-notifications';
+    
+    // Load data when section becomes visible
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function() {
+                const target = this.getAttribute('data-target');
+                if (target === 'teams-proactive-alerts') {
+                    loadProactiveAlertsData();
+                }
+            });
+        });
+        
+        // Setup event listeners
+        setupProactiveAlertsEventListeners();
+    });
+    
+    function setupProactiveAlertsEventListeners() {
+        // Save config
+        document.getElementById('saveProactiveAlertsConfig')?.addEventListener('click', saveProactiveAlertsConfig);
+        
+        // Test alert
+        document.getElementById('testAlertBtn')?.addEventListener('click', sendTestAlert);
+        
+        // View history
+        document.getElementById('viewAlertHistoryBtn')?.addEventListener('click', showAlertHistory);
+        
+        // Refresh stats
+        document.getElementById('refreshAlertsStatsBtn')?.addEventListener('click', loadProactiveAlertsStats);
+        
+        // Save new channel
+        document.getElementById('saveNewChannelBtn')?.addEventListener('click', saveNewChannel);
+        
+        // Save new mapping
+        document.getElementById('saveNewMappingBtn')?.addEventListener('click', saveNewMapping);
+    }
+    
+    async function loadProactiveAlertsData() {
+        await Promise.all([
+            loadProactiveAlertsConfig(),
+            loadTeamsChannels(),
+            loadJobMappings(),
+            loadProactiveAlertsStats(),
+            loadRecentAlerts()
+        ]);
+    }
+    
+    async function loadProactiveAlertsConfig() {
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/config`);
+            if (response.ok) {
+                const config = await response.json();
+                
+                // Update UI
+                document.getElementById('proactiveAlertsEnabled').checked = config.enabled || false;
+                document.getElementById('proactiveStatusBadge').textContent = config.enabled ? 'Ativo' : 'Inativo';
+                document.getElementById('proactiveStatusBadge').className = `badge bg-${config.enabled ? 'success' : 'secondary'}`;
+                
+                // Update status filters
+                const statusFilters = config.notify_on_status || ['ABEND', 'ERROR', 'FAILED'];
+                document.getElementById('alertOnAbend').checked = statusFilters.includes('ABEND');
+                document.getElementById('alertOnError').checked = statusFilters.includes('ERROR');
+                document.getElementById('alertOnFailed').checked = statusFilters.includes('FAILED');
+                document.getElementById('alertOnTimeout').checked = statusFilters.includes('TIMEOUT');
+                document.getElementById('alertOnCancelled').checked = statusFilters.includes('CANCELLED');
+                document.getElementById('alertOnStuck').checked = statusFilters.includes('STUCK');
+            }
+        } catch (error) {
+            console.error('Failed to load proactive alerts config:', error);
+        }
+    }
+    
+    async function loadTeamsChannels() {
+        const tbody = document.getElementById('teamsChannelsTableBody');
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/channels`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            
+            const channels = await response.json();
+            document.getElementById('channelsCountText').textContent = channels.length;
+            
+            if (!channels || channels.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox me-2"></i>Nenhum canal configurado
+                            <br>
+                            <button class="btn btn-sm btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#addChannelModal">
+                                <i class="fas fa-plus me-1"></i>Adicionar Primeiro Canal
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = channels.map(channel => `
+                <tr>
+                    <td>
+                        <strong>${channel.icon || '📢'} ${escapeHtml(channel.name)}</strong>
+                        ${channel.is_default ? '<span class="badge bg-primary ms-1">Padrão</span>' : ''}
+                    </td>
+                    <td>
+                        <code class="small">${escapeHtml(channel.webhook_url?.substring(0, 50))}...</code>
+                    </td>
+                    <td>${channel.channel_type || 'Incoming Webhook'}</td>
+                    <td><span class="badge bg-info">${channel.notification_count || 0}</span></td>
+                    <td>
+                        <span class="badge bg-${channel.is_active ? 'success' : 'secondary'}">
+                            ${channel.is_active ? 'Ativo' : 'Inativo'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-info me-1" onclick="testChannel(${channel.id})" title="Testar">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteChannel(${channel.id})" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            // Update channel select in mapping modal
+            updateChannelSelect(channels);
+            
+        } catch (error) {
+            console.error('Failed to load channels:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-danger">
+                        Erro ao carregar canais: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    function updateChannelSelect(channels) {
+        const select = document.getElementById('mappingChannel');
+        select.innerHTML = '<option value="">Selecione um canal...</option>' +
+            channels.map(c => `<option value="${c.id}">${c.icon || ''} ${escapeHtml(c.name)}</option>`).join('');
+    }
+    
+    async function loadJobMappings() {
+        const tbody = document.getElementById('jobMappingsTableBody');
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/mappings`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            
+            const mappings = await response.json();
+            
+            if (!mappings || mappings.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center py-3 text-muted">
+                            Nenhuma regra configurada. Jobs usarão o canal padrão.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = mappings.map(mapping => `
+                <tr>
+                    <td><code>${escapeHtml(mapping.pattern)}</code></td>
+                    <td><span class="badge bg-secondary">${mapping.pattern_type}</span></td>
+                    <td>${escapeHtml(mapping.channel_name || 'N/A')}</td>
+                    <td>${mapping.priority}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteMapping(${mapping.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            
+        } catch (error) {
+            console.error('Failed to load mappings:', error);
+        }
+    }
+    
+    async function loadProactiveAlertsStats() {
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/stats`);
+            if (response.ok) {
+                const stats = await response.json();
+                
+                document.getElementById('alertsSentToday').textContent = stats.notifications_sent_today || 0;
+                document.getElementById('alertsSuccessToday').textContent = stats.notifications_success_today || 0;
+                document.getElementById('alertsFailedToday').textContent = stats.notifications_failed_today || 0;
+                document.getElementById('alertsTotal30Days').textContent = stats.notifications_total_30_days || 0;
+            }
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+    
+    async function loadRecentAlerts() {
+        const list = document.getElementById('recentAlertsList');
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/logs?limit=10`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            
+            const logs = await response.json();
+            
+            if (!logs || logs.length === 0) {
+                list.innerHTML = `
+                    <div class="list-group-item text-center text-muted py-4">
+                        <i class="fas fa-inbox me-2"></i>Nenhum alerta recente
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = logs.map(log => `
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong class="small">${escapeHtml(log.job_name)}</strong>
+                            <span class="badge bg-${log.notification_sent ? 'success' : 'danger'} ms-1">
+                                ${log.notification_sent ? '✓' : '✗'}
+                            </span>
+                        </div>
+                        <small class="text-muted">${formatRelativeTime(log.timestamp)}</small>
+                    </div>
+                    <small class="text-muted">${escapeHtml(log.channel_name)}</small>
+                </div>
+            `).join('');
+            
+        } catch (error) {
+            console.error('Failed to load recent alerts:', error);
+        }
+    }
+    
+    async function saveProactiveAlertsConfig() {
+        const btn = document.getElementById('saveProactiveAlertsConfig');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Salvando...';
+        btn.disabled = true;
+        
+        try {
+            const statusFilters = [];
+            if (document.getElementById('alertOnAbend').checked) statusFilters.push('ABEND');
+            if (document.getElementById('alertOnError').checked) statusFilters.push('ERROR');
+            if (document.getElementById('alertOnFailed').checked) statusFilters.push('FAILED');
+            if (document.getElementById('alertOnTimeout').checked) statusFilters.push('TIMEOUT');
+            if (document.getElementById('alertOnCancelled').checked) statusFilters.push('CANCELLED');
+            if (document.getElementById('alertOnStuck').checked) statusFilters.push('STUCK');
+            
+            const config = {
+                enabled: document.getElementById('proactiveAlertsEnabled').checked,
+                notify_on_status: statusFilters
+            };
+            
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/config`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(config)
+            });
+            
+            if (response.ok) {
+                showToast('Configurações salvas com sucesso!', 'success');
+                await loadProactiveAlertsConfig();
+            } else {
+                throw new Error('Failed to save config');
+            }
+            
+        } catch (error) {
+            showToast(`Erro ao salvar: ${error.message}`, 'error');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+    
+    async function saveNewChannel() {
+        const name = document.getElementById('newChannelName').value.trim();
+        const webhookUrl = document.getElementById('newChannelWebhook').value.trim();
+        const icon = document.getElementById('newChannelIcon').value.trim() || '📢';
+        const isDefault = document.getElementById('newChannelDefault').checked;
+        
+        if (!name || !webhookUrl) {
+            showToast('Nome e Webhook URL são obrigatórios', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/channels`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name,
+                    webhook_url: webhookUrl,
+                    icon: icon,
+                    is_default: isDefault
+                })
+            });
+            
+            if (response.ok) {
+                showToast('Canal adicionado com sucesso!', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('addChannelModal')).hide();
+                document.getElementById('newChannelName').value = '';
+                document.getElementById('newChannelWebhook').value = '';
+                document.getElementById('newChannelIcon').value = '';
+                document.getElementById('newChannelDefault').checked = false;
+                await loadTeamsChannels();
+            } else {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to add channel');
+            }
+            
+        } catch (error) {
+            showToast(`Erro: ${error.message}`, 'error');
+        }
+    }
+    
+    async function saveNewMapping() {
+        const pattern = document.getElementById('mappingPattern').value.trim();
+        const patternType = document.getElementById('mappingType').value;
+        const channelId = document.getElementById('mappingChannel').value;
+        const priority = parseInt(document.getElementById('mappingPriority').value) || 100;
+        
+        if (!pattern || !channelId) {
+            showToast('Padrão e Canal são obrigatórios', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/mappings`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    pattern: pattern,
+                    pattern_type: patternType,
+                    channel_id: parseInt(channelId),
+                    priority: priority
+                })
+            });
+            
+            if (response.ok) {
+                showToast('Regra adicionada com sucesso!', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('addMappingModal')).hide();
+                await loadJobMappings();
+            } else {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to add mapping');
+            }
+            
+        } catch (error) {
+            showToast(`Erro: ${error.message}`, 'error');
+        }
+    }
+    
+    async function testChannel(channelId) {
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/channels/${channelId}/test`, {
+                method: 'POST'
+            });
+            
+            if (response.ok) {
+                showToast('Mensagem de teste enviada!', 'success');
+            } else {
+                throw new Error('Failed to send test');
+            }
+        } catch (error) {
+            showToast(`Erro: ${error.message}`, 'error');
+        }
+    }
+    
+    async function deleteChannel(channelId) {
+        if (!confirm('Tem certeza que deseja excluir este canal?')) return;
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/channels/${channelId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.ok) {
+                showToast('Canal excluído!', 'success');
+                await loadTeamsChannels();
+            } else {
+                throw new Error('Failed to delete');
+            }
+        } catch (error) {
+            showToast(`Erro: ${error.message}`, 'error');
+        }
+    }
+    
+    async function deleteMapping(mappingId) {
+        if (!confirm('Tem certeza que deseja excluir esta regra?')) return;
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/mappings/${mappingId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.ok) {
+                showToast('Regra excluída!', 'success');
+                await loadJobMappings();
+            } else {
+                throw new Error('Failed to delete');
+            }
+        } catch (error) {
+            showToast(`Erro: ${error.message}`, 'error');
+        }
+    }
+    
+    async function sendTestAlert() {
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/test`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    job_name: 'TEST_JOB_ALERT',
+                    job_status: 'ABEND',
+                    error_message: 'This is a test alert from Resync Admin'
+                })
+            });
+            
+            if (response.ok) {
+                showToast('Alerta de teste enviado!', 'success');
+                await loadRecentAlerts();
+            } else {
+                throw new Error('Failed to send test alert');
+            }
+        } catch (error) {
+            showToast(`Erro: ${error.message}`, 'error');
+        }
+    }
+    
+    async function showAlertHistory() {
+        const modal = new bootstrap.Modal(document.getElementById('alertHistoryModal'));
+        modal.show();
+        
+        const tbody = document.getElementById('alertHistoryTableBody');
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4"><i class="fas fa-spinner fa-spin"></i> Carregando...</td></tr>';
+        
+        try {
+            const response = await fetch(`${TEAMS_NOTIFICATIONS_API}/logs?limit=100`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            
+            const logs = await response.json();
+            
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Nenhum alerta no histórico</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td class="small">${formatDateTime(log.timestamp)}</td>
+                    <td><strong>${escapeHtml(log.job_name)}</strong></td>
+                    <td><span class="badge bg-danger">${log.job_status}</span></td>
+                    <td>${escapeHtml(log.channel_name)}</td>
+                    <td>
+                        <span class="badge bg-${log.notification_sent ? 'success' : 'danger'}">
+                            ${log.notification_sent ? 'Sim' : 'Não'}
+                        </span>
+                    </td>
+                    <td class="small text-muted">${escapeHtml(log.error || '-')}</td>
+                </tr>
+            `).join('');
+            
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">Erro: ${error.message}</td></tr>`;
+        }
+    }
     </script>
 </body>
 </html>

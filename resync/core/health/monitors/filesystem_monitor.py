@@ -348,10 +348,7 @@ class FileSystemHealthMonitor:
                         try:
                             if not item.exists():
                                 status.missing_files += 1
-                            elif not os.access(item, os.R_OK):
-                                status.corrupted_files += 1
-                            # Checksum verification for critical files
-                            elif (
+                            elif not os.access(item, os.R_OK) or (
                                 self._should_verify_checksum(item)
                                 and not self._verify_file_checksum(item)
                             ):

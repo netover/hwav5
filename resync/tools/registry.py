@@ -20,7 +20,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, TypeVar
 
@@ -274,9 +274,9 @@ class ToolCatalog:
             run.error = error
 
         if status == ToolRunStatus.IN_PROGRESS and run.started_at is None:
-            run.started_at = datetime.utcnow()
+            run.started_at = datetime.now(timezone.utc)
         if status in {ToolRunStatus.DONE, ToolRunStatus.ERROR, ToolRunStatus.CANCELLED}:
-            run.completed_at = datetime.utcnow()
+            run.completed_at = datetime.now(timezone.utc)
 
         return run
 

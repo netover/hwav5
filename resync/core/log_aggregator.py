@@ -273,8 +273,8 @@ class LogAggregator:
         # Network listeners
         self.network_listeners: dict[str, asyncio.AbstractServer] = {}
 
-        # Processing queues
-        self.processing_queue: asyncio.Queue = asyncio.Queue(maxsize=self.config.max_buffer_size)
+        # Processing queues - lazy initialized to avoid event loop issues at import time
+        self._processing_queue: asyncio.Queue | None = None
 
         # Background tasks
         self._collection_task: asyncio.Task | None = None
@@ -294,7 +294,14 @@ class LogAggregator:
 
         # Initialize components
         self._initialize_parsers()
-        self._initialize_elasticsearch()
+        # Note: Elasticsearch is initialized lazily in start() to avoid event loop issues
+
+    @property
+    def processing_queue(self) -> asyncio.Queue:
+        """Lazy initialization of processing queue."""
+        if self._processing_queue is None:
+            self._processing_queue = asyncio.Queue(maxsize=self.config.max_buffer_size)
+        return self._processing_queue
 
     def _initialize_parsers(self) -> None:
         """Initialize standard log parsers."""
@@ -358,6 +365,9 @@ class LogAggregator:
             return
 
         self._running = True
+
+        # Initialize Elasticsearch client (lazy initialization to avoid event loop issues)
+        self._initialize_elasticsearch()
 
         # Initialize Kibana if configured
         if self.config.kibana_url and self.config.kibana_api_key:

@@ -2,7 +2,7 @@
 Gerenciador principal de idempotency refatorado.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
 from redis.asyncio import Redis
@@ -462,9 +462,7 @@ class IdempotencyManager:
 
     def _now(self) -> datetime:
         """Obtém data/hora atual"""
-        from datetime import datetime
-
-        return datetime.utcnow()
+        return datetime.now(timezone.utc)
 
     def _is_expired(self, record: IdempotencyRecord) -> bool:
         """Verifica se registro expirou"""

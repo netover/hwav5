@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 from resync.core.adaptive_eviction import AdaptiveEviction
-from resync.core.async_cache import AsyncTTLCache
+from resync.core.cache.async_cache import AsyncTTLCache
 from resync.core.shard_balancer import ShardBalancer
 from resync.core.snapshot_cleaner import SnapshotCleaner
 

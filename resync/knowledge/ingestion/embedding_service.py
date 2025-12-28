@@ -20,7 +20,7 @@ import logging
 import os
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Optional, Union
+from typing import Any
 
 from resync.knowledge.config import CFG
 from resync.knowledge.interfaces import Embedder

@@ -3,12 +3,22 @@ Authentication service with database support.
 """
 
 import logging
-from datetime import datetime, timedelta
+import os
+from datetime import datetime, timezone, timedelta
 
 from .models import Token, TokenPayload, User, UserCreate, UserInDB, UserRole, UserUpdate
 from .repository import UserRepository
 
 logger = logging.getLogger(__name__)
+
+# Get secret key from environment with secure default handling
+_DEFAULT_SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "")
+if not _DEFAULT_SECRET_KEY:
+    logger.warning(
+        "AUTH_SECRET_KEY not set! Using insecure default. "
+        "Set AUTH_SECRET_KEY environment variable in production."
+    )
+    _DEFAULT_SECRET_KEY = "insecure-dev-key-do-not-use-in-production"
 
 
 class AuthService:
@@ -19,7 +29,7 @@ class AuthService:
     def __init__(
         self,
         repository: UserRepository | None = None,
-        secret_key: str = "your-secret-key-change-in-production",
+        secret_key: str | None = None,
         algorithm: str = "HS256",
         access_token_expire_minutes: int = 30,
     ):
@@ -33,7 +43,7 @@ class AuthService:
             access_token_expire_minutes: Token expiration time
         """
         self.repository = repository or UserRepository()
-        self.secret_key = secret_key
+        self.secret_key = secret_key or _DEFAULT_SECRET_KEY
         self.algorithm = algorithm
         self.access_token_expire_minutes = access_token_expire_minutes
 
@@ -158,7 +168,7 @@ class AuthService:
         """
         from resync.core.jwt_utils import jwt
 
-        expire = datetime.utcnow() + timedelta(minutes=self.access_token_expire_minutes)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=self.access_token_expire_minutes)
 
         payload = {
             "sub": user.id,

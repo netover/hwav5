@@ -12,6 +12,5 @@ from __future__ import annotations
 
 from resync.settings import get_settings
 
-
 # Re-export a singleton settings instance for modules that expect it.
 settings = get_settings()

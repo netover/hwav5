@@ -102,6 +102,29 @@ async def admin_dashboard(request: Request) -> HTMLResponse:
         ) from e
 
 
+@admin_router.get("/settings", response_class=HTMLResponse, summary="Settings Manager")
+async def settings_manager_page(request: Request) -> HTMLResponse:
+    """Serve the comprehensive settings management page.
+
+    Renders the HTML interface for managing ALL system settings
+    organized by logical sections.
+    """
+    try:
+        from pathlib import Path
+
+        from fastapi.templating import Jinja2Templates
+
+        templates_dir = Path(settings.BASE_DIR) / "templates"
+        templates = Jinja2Templates(directory=str(templates_dir))
+        return templates.TemplateResponse("settings_manager.html", {"request": request})
+    except Exception as e:
+        logger.error(f"Failed to render settings manager: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to render settings manager",
+        ) from e
+
+
 @admin_router.get(
     "/config",
     summary="Get Admin Configuration",

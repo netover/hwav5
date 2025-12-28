@@ -20,7 +20,7 @@ import asyncio
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -508,7 +508,7 @@ Return only valid JSON, no markdown."""
                         "error_reason": triplet.error_reason,
                         "confidence": triplet.confidence,
                         "source_memory_id": triplet.source_memory_id,
-                        "created_at": datetime.utcnow().isoformat(),
+                        "created_at": datetime.now(timezone.utc).isoformat(),
                     },
                 )
 

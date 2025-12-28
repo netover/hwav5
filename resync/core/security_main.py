@@ -49,14 +49,14 @@ TWS_WORKSTATION_PATTERN = re.compile(r"^[A-Za-z0-9_\-]{1,16}$")
 
 class ValidationResult:
     """Resultado de validação com detalhes do erro."""
-    
-    def __init__(self, is_valid: bool, value: str = "", error: str | None = None, 
+
+    def __init__(self, is_valid: bool, value: str = "", error: str | None = None,
                  invalid_chars: list[str] | None = None):
         self.is_valid = is_valid
         self.value = value
         self.error = error
         self.invalid_chars = invalid_chars or []
-    
+
     def __bool__(self) -> bool:
         return self.is_valid
 
@@ -64,7 +64,7 @@ class ValidationResult:
 class InputSanitizer:
     """
     Class for sanitizing and validating user inputs.
-    
+
     v5.9.4: Métodos atualizados para:
     - Suportar caracteres Unicode (acentos, cedilha, etc.)
     - Rejeitar input inválido com erro informativo (não modificar silenciosamente)
@@ -114,7 +114,7 @@ class InputSanitizer:
     def validate_string(text: str, max_length: int = 1000) -> ValidationResult:
         """
         Valida string e retorna resultado detalhado (não modifica o input).
-        
+
         v5.9.4: Nova API que retorna erro informativo em vez de modificar dados.
         Suporta Unicode (acentos, caracteres internacionais).
 
@@ -127,13 +127,13 @@ class InputSanitizer:
         """
         if not text:
             return ValidationResult(True, "")
-        
+
         if len(text) > max_length:
             return ValidationResult(
                 False, text,
                 f"Text exceeds maximum length of {max_length} characters",
             )
-        
+
         # Verificar caracteres perigosos (< >)
         dangerous = DANGEROUS_CHARS_PATTERN.findall(text)
         if dangerous:
@@ -142,7 +142,7 @@ class InputSanitizer:
                 "Text contains potentially dangerous characters",
                 invalid_chars=list(set(dangerous))
             )
-        
+
         # Verificar se todos os caracteres são seguros (Unicode-aware)
         if not SAFE_STRING_PATTERN.match(text):
             # Identificar caracteres inválidos
@@ -152,7 +152,7 @@ class InputSanitizer:
                 "Text contains invalid characters",
                 invalid_chars=list(set(invalid))
             )
-        
+
         return ValidationResult(True, text)
 
     @staticmethod
@@ -163,7 +163,7 @@ class InputSanitizer:
         v5.9.4: Atualizado para suportar Unicode. Comportamento:
         - strip_dangerous=True: Remove apenas < > (XSS), mantém acentos
         - strip_dangerous=False: Retorna vazio se contiver caracteres inválidos
-        
+
         NOTA: Para validação estrita, use validate_string() que retorna erro detalhado.
 
         Args:
@@ -372,7 +372,7 @@ def sanitize_input(text: str, strip_dangerous: bool = True) -> str:
 def validate_input(text: str, max_length: int = 1000) -> ValidationResult:
     """
     Valida string e retorna resultado detalhado.
-    
+
     v5.9.4: Nova função para validação não-destrutiva com erro informativo.
 
     Args:

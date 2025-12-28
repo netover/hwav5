@@ -12,7 +12,7 @@ Provides real-time monitoring dashboard data:
 import asyncio
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import psutil
@@ -136,7 +136,7 @@ def _get_services_health() -> list[ServiceHealth]:
             name="TWS Primary",
             status="healthy",
             latency_ms=45.2,
-            last_check=datetime.utcnow().isoformat(),
+            last_check=datetime.now(timezone.utc).isoformat(),
             error_message=None,
         )
     )
@@ -147,7 +147,7 @@ def _get_services_health() -> list[ServiceHealth]:
             name="PostgreSQL",
             status="healthy",
             latency_ms=12.5,
-            last_check=datetime.utcnow().isoformat(),
+            last_check=datetime.now(timezone.utc).isoformat(),
             error_message=None,
         )
     )
@@ -158,7 +158,7 @@ def _get_services_health() -> list[ServiceHealth]:
             name="Redis Cache",
             status="healthy",
             latency_ms=2.1,
-            last_check=datetime.utcnow().isoformat(),
+            last_check=datetime.now(timezone.utc).isoformat(),
             error_message=None,
         )
     )
@@ -169,7 +169,7 @@ def _get_services_health() -> list[ServiceHealth]:
             name="RAG/pgvector",
             status="healthy",
             latency_ms=150.0,
-            last_check=datetime.utcnow().isoformat(),
+            last_check=datetime.now(timezone.utc).isoformat(),
             error_message=None,
         )
     )
@@ -189,7 +189,7 @@ def _get_active_alerts() -> list[dict[str, Any]]:
                 "id": "cpu-high",
                 "severity": "warning",
                 "message": f"CPU usage is high: {cpu}%",
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
@@ -201,7 +201,7 @@ def _get_active_alerts() -> list[dict[str, Any]]:
                 "id": "memory-high",
                 "severity": "warning",
                 "message": f"Memory usage is high: {memory.percent}%",
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
@@ -212,7 +212,7 @@ def _get_active_alerts() -> list[dict[str, Any]]:
 async def get_monitoring_dashboard():
     """Get complete monitoring dashboard data."""
     return MonitoringDashboard(
-        timestamp=datetime.utcnow().isoformat(),
+        timestamp=datetime.now(timezone.utc).isoformat(),
         system=_get_system_metrics(),
         application=_get_application_metrics(),
         services=_get_services_health(),
@@ -269,7 +269,7 @@ async def monitoring_websocket(websocket: WebSocket):
         while True:
             # Send metrics every 5 seconds
             dashboard = MonitoringDashboard(
-                timestamp=datetime.utcnow().isoformat(),
+                timestamp=datetime.now(timezone.utc).isoformat(),
                 system=_get_system_metrics(),
                 application=_get_application_metrics(),
                 services=_get_services_health(),

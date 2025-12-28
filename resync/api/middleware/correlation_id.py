@@ -123,23 +123,23 @@ class CorrelationIdMiddleware:
 
 def get_correlation_id_from_request(request) -> str | None:
     """Extract correlation ID from a request object.
-    
+
     Args:
         request: Starlette/FastAPI Request object
-        
+
     Returns:
         Correlation ID string or None if not found
     """
     # Try to get from request state first
     if hasattr(request, 'state') and hasattr(request.state, 'correlation_id'):
         return request.state.correlation_id
-    
+
     # Try to get from scope
     if hasattr(request, 'scope') and 'state' in request.scope:
         return request.scope['state'].get('correlation_id')
-    
+
     # Try to get from headers
     if hasattr(request, 'headers'):
         return request.headers.get(CORRELATION_ID_HEADER)
-    
+
     return None

@@ -1,5 +1,5 @@
 # =============================================================================
-# Resync v5.9.6 - OPTIMIZED DEPENDENCIES (Production-Ready)
+# Resync v5.9.9 - OPTIMIZED DEPENDENCIES (Production-Ready)
 # =============================================================================
 # CHANGES FROM ORIGINAL:
 # ✅ Updated 5 packages to latest versions
@@ -97,7 +97,7 @@ langfuse==2.60.3  # UPDATED from 2.57.1 (+performance, +new metrics)
 # -----------------------------------------------------------------------------
 # AI Monitoring & Drift Detection
 # -----------------------------------------------------------------------------
-evidently==0.4.52  # UPDATED from 0.4.48 (+drift detection improvements)
+evidently==0.4.35  # Updated to existing version
 pandas==2.2.3
 
 # -----------------------------------------------------------------------------

@@ -4,7 +4,7 @@ Este módulo demonstra o uso de idempotency keys em operações que não devem
 ser duplicadas, como criação de recursos, transações, etc.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
 from uuid import uuid4
 
@@ -182,7 +182,7 @@ async def create_resource(
         # Simulate resource creation
         # In production, this would interact with database
         resource_id = str(uuid4())
-        created_at = datetime.utcnow().isoformat() + "Z"
+        created_at = datetime.now(timezone.utc).isoformat() + "Z"
 
         # Simulate some processing time
         import asyncio
@@ -274,7 +274,7 @@ async def create_transaction(
         # Simulate transaction processing
         # In production, this would interact with payment gateway
         transaction_id = f"txn_{uuid4().hex[:16]}"
-        created_at = datetime.utcnow().isoformat() + "Z"
+        created_at = datetime.now(timezone.utc).isoformat() + "Z"
 
         # Simulate processing time
         import asyncio

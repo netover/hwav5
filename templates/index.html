@@ -77,12 +77,12 @@
                         <div class="status-value" id="workstations-total">--</div>
                         <div class="status-label">Workstations Online</div>
                     </div>
-                    <div class="status-card">
+                    <div class="status-card clickable" id="abend-card" onclick="showAbendJobsModal()" title="Clique para ver detalhes dos jobs em ABEND">
                         <div class="status-icon error">
                             <i class="fas fa-exclamation-triangle"></i>
                         </div>
                         <div class="status-value" id="jobs-abend">--</div>
-                        <div class="status-label">Jobs ABEND</div>
+                        <div class="status-label">Jobs ABEND <i class="fas fa-external-link-alt" style="font-size: 0.7em; opacity: 0.7;"></i></div>
                     </div>
                     <div class="status-card">
                         <div class="status-icon success">
@@ -219,6 +219,613 @@
                 }, index * 100);
             });
         });
+    </script>
+    
+    <!-- ABEND Jobs Modal -->
+    <div id="abendJobsModal" class="modal-overlay" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle text-danger"></i> Jobs em ABEND</h3>
+                <button class="modal-close" onclick="closeAbendJobsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-toolbar">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="abendSearchInput" placeholder="Buscar por nome ou workstation..." oninput="filterAbendJobs()">
+                    </div>
+                    <button class="btn btn-sm btn-outline" onclick="refreshAbendJobs()">
+                        <i class="fas fa-sync-alt"></i> Atualizar
+                    </button>
+                    <button class="btn btn-sm btn-outline" onclick="exportAbendJobs()">
+                        <i class="fas fa-download"></i> Exportar
+                    </button>
+                </div>
+                <div class="modal-stats" id="abendModalStats">
+                    <span class="stat-item"><strong id="abendTotalCount">0</strong> jobs em ABEND</span>
+                    <span class="stat-item">Última atualização: <span id="abendLastUpdate">--</span></span>
+                </div>
+                <div class="table-responsive">
+                    <table class="abend-table" id="abendJobsTable">
+                        <thead>
+                            <tr>
+                                <th>Job Name</th>
+                                <th>Job Stream</th>
+                                <th>Workstation</th>
+                                <th>Return Code</th>
+                                <th>Error Message</th>
+                                <th>Start Time</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="abendJobsTableBody">
+                            <tr>
+                                <td colspan="7" class="loading-state">
+                                    <i class="fas fa-spinner fa-spin"></i> Carregando jobs...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <style>
+        /* Clickable card styles */
+        .status-card.clickable {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .status-card.clickable:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .status-card.clickable:hover .status-icon {
+            transform: scale(1.1);
+        }
+        
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* Modal Container */
+        .modal-container {
+            background: var(--card-bg, #fff);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* Modal Header */
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* Modal Body */
+        .modal-body {
+            padding: 1.5rem;
+            max-height: calc(85vh - 70px);
+            overflow-y: auto;
+        }
+        
+        /* Modal Toolbar */
+        .modal-toolbar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted, #6c757d);
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 0.5rem 1rem 0.5rem 2.5rem;
+            border: 1px solid var(--border-color, #dee2e6);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: var(--input-bg, #fff);
+            color: var(--text-color, #333);
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--brand-primary, #007bff);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
+        }
+        
+        /* Modal Stats */
+        .modal-stats {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-muted, #f8f9fa);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .stat-item {
+            color: var(--text-muted, #6c757d);
+        }
+        
+        .stat-item strong {
+            color: var(--text-color, #333);
+        }
+        
+        /* ABEND Table */
+        .abend-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        .abend-table th {
+            background: var(--bg-muted, #f8f9fa);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-color, #333);
+            border-bottom: 2px solid var(--border-color, #dee2e6);
+            position: sticky;
+            top: 0;
+        }
+        
+        .abend-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color, #dee2e6);
+            vertical-align: middle;
+        }
+        
+        .abend-table tbody tr:hover {
+            background: var(--hover-bg, #f8f9fa);
+        }
+        
+        .abend-table .job-name {
+            font-weight: 600;
+            color: var(--brand-primary, #007bff);
+        }
+        
+        .abend-table .return-code {
+            font-family: monospace;
+            background: #fee2e2;
+            color: #dc3545;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        
+        .abend-table .error-message {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-muted, #6c757d);
+            font-size: 0.85rem;
+        }
+        
+        .abend-table .error-message:hover {
+            white-space: normal;
+            word-break: break-word;
+        }
+        
+        .abend-table .timestamp {
+            white-space: nowrap;
+            font-size: 0.85rem;
+            color: var(--text-muted, #6c757d);
+        }
+        
+        /* Action Buttons */
+        .action-btn {
+            padding: 0.25rem 0.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            margin-right: 0.25rem;
+            transition: all 0.2s;
+        }
+        
+        .action-btn.rerun {
+            background: #28a745;
+            color: white;
+        }
+        
+        .action-btn.rerun:hover {
+            background: #218838;
+        }
+        
+        .action-btn.details {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .action-btn.details:hover {
+            background: #138496;
+        }
+        
+        .action-btn.ask {
+            background: #6f42c1;
+            color: white;
+        }
+        
+        .action-btn.ask:hover {
+            background: #5a32a3;
+        }
+        
+        /* Loading/Empty States */
+        .loading-state, .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted, #6c757d);
+        }
+        
+        .loading-state i, .empty-state i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+        
+        .empty-state i {
+            color: #28a745;
+        }
+        
+        /* Dark theme support */
+        [data-theme="dark"] .modal-container {
+            background: var(--card-bg, #1e1e1e);
+        }
+        
+        [data-theme="dark"] .modal-stats {
+            background: var(--bg-muted, #2d2d2d);
+        }
+        
+        [data-theme="dark"] .abend-table th {
+            background: var(--bg-muted, #2d2d2d);
+        }
+        
+        [data-theme="dark"] .search-box input {
+            background: var(--input-bg, #2d2d2d);
+            border-color: var(--border-color, #404040);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .modal-container {
+                width: 95%;
+                max-height: 90vh;
+            }
+            
+            .modal-toolbar {
+                flex-direction: column;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+            
+            .abend-table {
+                font-size: 0.8rem;
+            }
+            
+            .abend-table th, .abend-table td {
+                padding: 0.5rem;
+            }
+        }
+    </style>
+    
+    <script>
+        // =========================================================================
+        // ABEND JOBS MODAL FUNCTIONALITY
+        // =========================================================================
+        
+        let abendJobsData = [];
+        
+        // Show ABEND Jobs Modal
+        async function showAbendJobsModal() {
+            const modal = document.getElementById('abendJobsModal');
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            
+            // Load jobs
+            await loadAbendJobs();
+        }
+        
+        // Close Modal
+        function closeAbendJobsModal() {
+            const modal = document.getElementById('abendJobsModal');
+            modal.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+        
+        // Close modal on overlay click
+        document.getElementById('abendJobsModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAbendJobsModal();
+            }
+        });
+        
+        // Close modal on ESC key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeAbendJobsModal();
+            }
+        });
+        
+        // Load ABEND Jobs from API
+        async function loadAbendJobs() {
+            const tbody = document.getElementById('abendJobsTableBody');
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="loading-state">
+                        <i class="fas fa-spinner fa-spin"></i> Carregando jobs em ABEND...
+                    </td>
+                </tr>
+            `;
+            
+            try {
+                // Try to get jobs from TWS API
+                const response = await fetch('/api/v1/tws/jobs?status=ABEND&limit=100');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                abendJobsData = data.items || data || [];
+                
+                renderAbendJobs(abendJobsData);
+                updateAbendStats(abendJobsData.length);
+                
+            } catch (error) {
+                console.error('Error loading ABEND jobs:', error);
+                
+                // Fallback: Try alternative endpoint
+                try {
+                    const fallbackResponse = await fetch('/api/v1/tws/plan/jobs?status=ABEND');
+                    if (fallbackResponse.ok) {
+                        const fallbackData = await fallbackResponse.json();
+                        abendJobsData = fallbackData.items || fallbackData || [];
+                        renderAbendJobs(abendJobsData);
+                        updateAbendStats(abendJobsData.length);
+                        return;
+                    }
+                } catch (e) {
+                    // Ignore fallback error
+                }
+                
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-exclamation-circle" style="color: #ffc107;"></i>
+                            <p>Não foi possível carregar os jobs em ABEND</p>
+                            <small>${error.message}</small>
+                            <br>
+                            <button class="btn btn-sm btn-primary" onclick="loadAbendJobs()" style="margin-top: 1rem;">
+                                <i class="fas fa-retry"></i> Tentar Novamente
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        // Render ABEND Jobs Table
+        function renderAbendJobs(jobs) {
+            const tbody = document.getElementById('abendJobsTableBody');
+            
+            if (!jobs || jobs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-check-circle"></i>
+                            <p>Nenhum job em ABEND no momento!</p>
+                            <small>Todos os jobs estão executando normalmente.</small>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = jobs.map(job => `
+                <tr data-job-name="${escapeHtml(job.name || job.jobName || '')}" 
+                    data-workstation="${escapeHtml(job.workstation || '')}">
+                    <td class="job-name">${escapeHtml(job.name || job.jobName || 'N/A')}</td>
+                    <td>${escapeHtml(job.jobStream || job.stream || 'N/A')}</td>
+                    <td>${escapeHtml(job.workstation || 'N/A')}</td>
+                    <td><span class="return-code">${job.returnCode ?? job.return_code ?? 'N/A'}</span></td>
+                    <td class="error-message" title="${escapeHtml(job.errorMessage || job.error_message || job.message || '')}">${escapeHtml(job.errorMessage || job.error_message || job.message || 'N/A')}</td>
+                    <td class="timestamp">${formatTimestamp(job.startTime || job.start_time)}</td>
+                    <td>
+                        <button class="action-btn rerun" onclick="rerunJob('${escapeHtml(job.name || job.jobName)}')" title="Rerun Job">
+                            <i class="fas fa-redo"></i>
+                        </button>
+                        <button class="action-btn ask" onclick="askAboutJob('${escapeHtml(job.name || job.jobName)}')" title="Perguntar ao Resync">
+                            <i class="fas fa-robot"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        // Update Stats
+        function updateAbendStats(count) {
+            document.getElementById('abendTotalCount').textContent = count;
+            document.getElementById('abendLastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+        
+        // Filter ABEND Jobs
+        function filterAbendJobs() {
+            const searchTerm = document.getElementById('abendSearchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#abendJobsTableBody tr[data-job-name]');
+            
+            rows.forEach(row => {
+                const jobName = row.dataset.jobName?.toLowerCase() || '';
+                const workstation = row.dataset.workstation?.toLowerCase() || '';
+                const matches = jobName.includes(searchTerm) || workstation.includes(searchTerm);
+                row.style.display = matches ? '' : 'none';
+            });
+        }
+        
+        // Refresh ABEND Jobs
+        async function refreshAbendJobs() {
+            await loadAbendJobs();
+        }
+        
+        // Export ABEND Jobs to CSV
+        function exportAbendJobs() {
+            if (!abendJobsData || abendJobsData.length === 0) {
+                alert('Nenhum job para exportar');
+                return;
+            }
+            
+            let csv = 'Job Name,Job Stream,Workstation,Return Code,Error Message,Start Time\n';
+            
+            abendJobsData.forEach(job => {
+                csv += `"${job.name || job.jobName || ''}","${job.jobStream || job.stream || ''}","${job.workstation || ''}","${job.returnCode ?? job.return_code ?? ''}","${(job.errorMessage || job.error_message || job.message || '').replace(/"/g, '""')}","${job.startTime || job.start_time || ''}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `abend-jobs-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // Rerun Job
+        async function rerunJob(jobName) {
+            if (!confirm(`Tem certeza que deseja fazer RERUN do job "${jobName}"?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/v1/tws/jobs/rerun', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_name: jobName })
+                });
+                
+                if (response.ok) {
+                    alert(`Rerun do job "${jobName}" iniciado com sucesso!`);
+                    await refreshAbendJobs();
+                } else {
+                    const error = await response.json();
+                    alert(`Erro ao fazer rerun: ${error.detail || error.message || 'Erro desconhecido'}`);
+                }
+            } catch (error) {
+                alert(`Erro ao fazer rerun: ${error.message}`);
+            }
+        }
+        
+        // Ask Resync about Job
+        function askAboutJob(jobName) {
+            closeAbendJobsModal();
+            
+            // Focus on chat input and pre-fill question
+            const chatInput = document.getElementById('chat-input');
+            if (chatInput) {
+                chatInput.value = `O job ${jobName} está em ABEND. Qual pode ser a causa e como resolver?`;
+                chatInput.focus();
+                
+                // Trigger send if possible
+                const sendButton = document.getElementById('send-button');
+                if (sendButton && !sendButton.disabled) {
+                    sendButton.click();
+                }
+            }
+        }
+        
+        // Helper: Escape HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Helper: Format Timestamp
+        function formatTimestamp(timestamp) {
+            if (!timestamp) return 'N/A';
+            try {
+                const date = new Date(timestamp);
+                return date.toLocaleString('pt-BR');
+            } catch {
+                return timestamp;
+            }
+        }
     </script>
 </body>
 </html>

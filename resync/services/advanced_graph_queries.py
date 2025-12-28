@@ -37,7 +37,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Callable, TypeVar
+from typing import Any, TypeVar
 
 import networkx as nx
 
@@ -716,7 +716,7 @@ class CommonNeighborAnalyzer:
             common_resources = resources_a.intersection(resources_b)
 
         # Determine conflict risk
-        total_common = len(common_preds) + len(common_succs) + len(common_resources)
+        len(common_preds) + len(common_succs) + len(common_resources)
 
         if common_resources:
             risk = "high"
@@ -967,9 +967,7 @@ class EdgeVerificationEngine:
         for key, rel in self._verified_edges.items():
             source, target, _ = key
 
-            if direction in ("outgoing", "both") and source == entity:
-                results.append(rel)
-            elif direction in ("incoming", "both") and target == entity:
+            if direction in ("outgoing", "both") and source == entity or direction in ("incoming", "both") and target == entity:
                 results.append(rel)
 
         return results

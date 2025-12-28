@@ -27,7 +27,7 @@ import uuid
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional, TypeVar, Union
 
 from resync.core.structured_logger import get_logger
@@ -96,7 +96,7 @@ class LLMCallTrace:
 
     def complete(self, output: str = "", error: str | None = None) -> None:
         """Mark the trace as complete."""
-        self.end_time = datetime.utcnow()
+        self.end_time = datetime.now(timezone.utc)
         self.duration_ms = (self.end_time - self.start_time).total_seconds() * 1000
 
         if error:

@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 import sys
 from contextvars import ContextVar
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import structlog
@@ -140,7 +140,7 @@ def add_timestamp(logger: WrappedLogger, method_name: str, event_dict: EventDict
     Returns:
         Event dict com timestamp
     """
-    event_dict["timestamp"] = datetime.utcnow().isoformat() + "Z"
+    event_dict["timestamp"] = datetime.now(timezone.utc).isoformat() + "Z"
     return event_dict
 
 
